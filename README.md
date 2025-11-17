@@ -1,4 +1,4 @@
-# 🐻 adorable-bear
+# 🐻 BearlyAwake
 ![Go](https://img.shields.io/badge/Go-00ADD8?logo=Go&logoColor=white&style=for-the-badge)
 ![React](https://img.shields.io/badge/-ReactJs-61DAFB?logo=react&logoColor=white&style=for-the-badge)
 ![Yarn](https://img.shields.io/badge/yarn-%232C8EBB.svg?style=for-the-badge&logo=yarn&logoColor=white)
@@ -7,7 +7,7 @@
 
 
 ## 🌟 Highlights
-- Centralized lockscreen branding for your Windows and VDI fleet.
+- BearlyAwake is the centralized lockscreen branding platform for your Windows and VDI fleet.
 
 ## 🔥✍🏾 Authors
 
