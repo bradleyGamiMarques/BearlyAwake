@@ -1,0 +1,13 @@
+{
+  "name": "adorable-bear",
+  "private": true,
+  "packageManager": "yarn@4.11.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "yarn workspace web dev",
+    "build:web": "yarn workspace web build",
+    "lint:web": "yarn workspace web lint"
+  }
+}
