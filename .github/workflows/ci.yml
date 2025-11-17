@@ -27,14 +27,39 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: 'yarn'
-          cache-dependency-path: yarn.lock
+
+      # Cache Yarn's dependency cache (Yarn 2+/Berry)
+      - name: Get yarn cache directory path
+        id: yarn-cache-dir-path
+        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+
+      - name: Restore Yarn cache
+        uses: actions/cache@v4
+        id: yarn-cache
+        with:
+          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
 
       - name: Install Dependencies
         run: yarn install --immutable
 
       - name: Lint Web
         run: yarn lint:web
+
+      # Cache Next.js build artifacts for the web app
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        id: next-cache
+        with:
+          path: |
+            apps/web/.next/cache
+          # Generate a new cache whenever dependencies or source files change.
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/**/*.js', 'apps/web/**/*.jsx', 'apps/web/**/*.ts', 'apps/web/**/*.tsx') }}
+          # If source files changed but dependencies didn't, rebuild from a prior cache.
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('yarn.lock') }}-
 
       - name: Build Web
         run: yarn build:web
@@ -61,3 +86,4 @@ jobs:
   #     - name: Run Tests
   #       working-directory: ${{ matrix.service }}
   #       run: go test ./...
+
