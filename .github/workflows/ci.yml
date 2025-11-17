@@ -19,16 +19,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
+      
+      - name: Enable Corepack (use Yarn 2+ from package.json)
+        run: corepack enable
+      
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: 'yarn'
           cache-dependency-path: yarn.lock
-
-      - name: Enable Corepack (use Yarn 2+ from package.json)
-        run: corepack enable
 
       - name: Install Dependencies
         run: yarn install --immutable
