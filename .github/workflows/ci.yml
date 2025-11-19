@@ -94,6 +94,12 @@ jobs:
       - name: Sync static site to DEV S3
         run: |
           aws s3 sync apps/web/out s3://bearlyawake-webapp-dev-us-east-1 --delete
+
+      - name: Invalidate DEV CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+          --distribution-id ${{ secrets.DEV_CLOUDFRONT_DISTRIBUTION_ID }} \
+          --paths "/*"
   
 
   # go-ci:

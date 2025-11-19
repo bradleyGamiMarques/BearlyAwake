@@ -52,6 +52,14 @@ data "aws_iam_policy_document" "web_deploy_dev_s3" {
       "arn:aws:s3:::${local.dev_webapp_bucket_name}/*",
     ]
   }
+  statement {
+    actions = [
+      "cloudfront:CreateInvalidation",
+    ]
+    resources = [
+      local.dev_cloudfront_distribution_arn,
+    ]
+  }
 }
 
 resource "aws_iam_policy" "web_deploy_dev_s3" {
