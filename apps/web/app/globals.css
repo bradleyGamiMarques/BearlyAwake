@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+ --background: #39977f;
+ --foreground: #ededed;
 }
 
 @theme inline {
@@ -12,10 +12,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes shimmer {
+  0% {
+    /* start off to the right */
+    background-position: 200% 50%;
+  }
+  100% {
+    /* move across to the left */
+    background-position: 0% 50%;
   }
 }
 
