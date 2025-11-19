@@ -12,11 +12,13 @@ variable "aws_region" {
 variable "project_name" {
   description = "Project name for tagging global resources."
   type        = string
+  default     = "BearlyAwake"
 }
 
 variable "domain_name" {
   description = "Root domain hosted in Route 53."
   type        = string
+  default     = "bearlyawake.io"
 }
 
 variable "dev_environment" {

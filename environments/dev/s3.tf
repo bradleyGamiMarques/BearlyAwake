@@ -5,6 +5,7 @@ resource "aws_s3_bucket" "web_app" {
   tags = {
     Name        = "${var.project_name}-web-app"
     Environment = "dev"
+    Ephemeral   = "false"
     ManagedBy   = "terraform"
   }
 }

@@ -1,0 +1,77 @@
+name: Terraform Ephemeral Apply
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        required: true
+        type: string
+      aws-region:
+        required: true
+        type: string
+      pr-id:
+        required: true
+        type: string
+    secrets:
+      terraform-role-arn:
+        required: true
+
+jobs:
+  apply:
+    name: Terraform Apply (ephemeral PR ${{ inputs.pr-id }})
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: ${{ inputs.aws-region }}
+      TF_WORKING_DIR: ${{ inputs.working-directory }}
+      PR_ID: ${{ inputs.pr-id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5.1.0
+        with:
+          role-to-assume: ${{ secrets.terraform-role-arn }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3.1.2
+        with:
+          terraform_version: '1.13.5'
+
+      - name: Terraform Init (ephemeral backend)
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init \
+            -input=false \
+            -backend-config="key=ephemeral/pr-${PR_ID}/terraform.tfstate"
+
+      - name: Terraform Apply (ephemeral env)
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform apply \
+            -no-color \
+            -input=false \
+            -auto-approve \
+            -var="env_id=pr-${PR_ID}"
+
+      - name: Read preview URL
+        id: preview_url
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          URL=$(terraform output -raw preview_url)
+          echo "preview_url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Read S3 bucket name
+        id: bucket_name
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          BUCKET=$(terraform output -raw bucket_name)
+          echo "bucket_name=$BUCKET" >> "$GITHUB_OUTPUT"
+

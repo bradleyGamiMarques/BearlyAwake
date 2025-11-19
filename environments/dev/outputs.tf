@@ -3,10 +3,9 @@ output "bucket_name" {
 }
 
 output "cloudfront_domain_name" {
-  value = aws_cloudfront_distribution.web_app.domain_name
+  value = module.dev_static_site.distribution_domain_name
 }
 
 output "site_domain_name" {
-  value = aws_route53_record.site_alias.fqdn
+  value = module.dev_static_site.fqdn
 }
-

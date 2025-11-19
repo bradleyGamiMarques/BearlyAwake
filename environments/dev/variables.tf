@@ -7,6 +7,7 @@ variable "project_name" {
 variable "domain_name" {
   description = "Hosted zone root domain in Route53."
   type        = string
+  default     = "bearlyawake.io"
 }
 
 variable "site_domain_name" {
