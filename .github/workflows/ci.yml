@@ -12,6 +12,10 @@ on:
     branches:
       - main
 
+  permissions:
+    id-token: write
+    contents: read
+
 jobs:
   web-ci:
     name: Web (lint & build)
