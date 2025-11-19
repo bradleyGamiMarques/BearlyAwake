@@ -1,5 +1,5 @@
 {
-  "name": "adorable-bear",
+  "name": "bearly-awake",
   "private": true,
   "packageManager": "yarn@4.11.0",
   "workspaces": [
@@ -9,5 +9,20 @@
     "dev:web": "yarn workspace web dev",
     "build:web": "yarn workspace web build",
     "lint:web": "yarn workspace web lint"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.0",
+    "@stylistic/eslint-plugin": "^5.6.0",
+    "@typescript-eslint/eslint-plugin": "^8.47.0",
+    "@typescript-eslint/parser": "^8.47.0",
+    "eslint": "^9.39.1",
+    "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "eslint-plugin-unused-imports": "^4.3.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.47.0"
   }
 }
