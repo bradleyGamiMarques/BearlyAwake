@@ -31,8 +31,3 @@ variable "acm_certificate_arn" {
   type        = string
 }
 
-variable "bucket_name" {
-  description = "S3 bucket name for this environment's web app assets."
-  type        = string
-}
-
