@@ -12,9 +12,9 @@ on:
     branches:
       - main
 
-  permissions:
-    id-token: write
-    contents: read
+permissions:
+  id-token: write
+  contents: read
 
 jobs:
   web-ci:
