@@ -13,3 +13,8 @@ variable "domain_name" {
   type        = string
 }
 
+variable "dev_environment" {
+  description = "Environment label for dev"
+  type        = string
+  default     = "dev"
+}
