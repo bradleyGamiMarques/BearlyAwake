@@ -5,6 +5,7 @@ resource "aws_s3_bucket" "web_app" {
   tags = {
     Name        = "${var.project_name}-web-app"
     Environment = "dev"
+    ManagedBy   = "terraform"
   }
 }
 
@@ -13,6 +14,16 @@ resource "aws_s3_bucket_ownership_controls" "web_app" {
 
   rule {
     object_ownership = "BucketOwnerPreferred"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "web_app" {
+  bucket = aws_s3_bucket.web_app.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
   }
 }
 

@@ -7,3 +7,8 @@ output "hosted_zone_id" {
   description = "Route 53 hosted zone ID for the root domain."
   value       = data.aws_route53_zone.primary.zone_id
 }
+
+output "tf_state_bucket_name" {
+  value       = local.tf_state_bucket_name
+  description = "Name of the S3 bucket used for Terraform state"
+}
