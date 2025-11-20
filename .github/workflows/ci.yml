@@ -133,6 +133,7 @@ jobs:
       env-name: Dev
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
+      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
   # ──────────────────────────────────────
   # Deploy to long-lived DEV on main only

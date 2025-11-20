@@ -17,6 +17,8 @@ on:
         required: true
       dev_cloudfront_distribution_id:
         required: false
+      acm_certificate_arn:
+        required: false
 
 jobs:
   apply:
@@ -47,6 +49,9 @@ jobs:
         run: |
           if [ -n "${{ secrets.dev_cloudfront_distribution_id }}" ]; then
             echo "TF_VAR_dev_cloudfront_distribution_id=${{ secrets.dev_cloudfront_distribution_id }}" >> "$GITHUB_ENV"
+          fi
+          if [ -n "${{ secrets.acm_certificate_arn }}" ]; then
+            echo "TF_VAR_acm_certificate_arn=${{ secrets.acm_certificate_arn }}" >> "$GITHUB_ENV"
           fi
 
       - name: Terraform Init
