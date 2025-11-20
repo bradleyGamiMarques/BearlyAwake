@@ -56,3 +56,8 @@ resource "aws_iam_role_policy_attachment" "terraform_route53" {
   role       = aws_iam_role.terraform_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonRoute53FullAccess"
 }
+
+resource "aws_iam_role_policy_attachment" "terraform_iam_full_access" {
+  role       = aws_iam_role.terraform_deploy.name
+  policy_arn = "arn:aws:iam::aws:policy/IAMFullAccess"
+}

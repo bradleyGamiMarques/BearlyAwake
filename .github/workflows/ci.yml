@@ -103,6 +103,7 @@ jobs:
       env-name: Dev
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
+      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
   # ──────────────────────────────────────
   # Terraform APPLY for long-lived envs on main
@@ -119,6 +120,8 @@ jobs:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
       # Used to give the web-deploy role permissions to invalidate CloudFront
       dev_cloudfront_distribution_id: ${{ secrets.DEV_CLOUDFRONT_DISTRIBUTION_ID }}
+      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
+
 
   terraform-apply-dev:
     needs: [web-ci, terraform-apply-global]

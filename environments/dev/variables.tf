@@ -10,11 +10,6 @@ variable "domain_name" {
   default     = "bearlyawake.io"
 }
 
-variable "site_domain_name" {
-  description = "The exact domain for this app (e.g. dev.bearlyawake.io)."
-  type        = string
-}
-
 variable "aws_region" {
   description = "AWS region to deploy into"
   type        = string
