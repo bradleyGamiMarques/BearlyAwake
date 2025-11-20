@@ -13,12 +13,12 @@ data "aws_iam_policy_document" "web_deploy_dev_assume_role" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # ✅ Only workflows running as a pull_request in this repo
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
         "repo:${local.github_org}/${local.github_repo}:pull_request",
+        "repo:${local.github_org}/${local.github_repo}:ref:refs/heads/main",
       ]
     }
   }
