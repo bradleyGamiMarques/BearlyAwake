@@ -13,6 +13,7 @@ variable "aws_region" {
 variable "root_domain_name" {
   description = "Root domain, e.g. bearlyawake.io"
   type        = string
+  default     = "bearlyawake.io"
 }
 
 variable "acm_certificate_arn" {

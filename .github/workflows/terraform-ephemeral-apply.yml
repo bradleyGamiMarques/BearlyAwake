@@ -15,6 +15,10 @@ on:
     secrets:
       terraform-role-arn:
         required: true
+      tfstate-bucket-name:
+        required: true
+      acm_certificate_arn:
+        required: true
 
 jobs:
   apply:
@@ -43,14 +47,16 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3.1.2
         with:
-          terraform_version: '1.13.5'
+          terraform_version: "1.13.5"
 
       - name: Terraform Init (ephemeral backend)
         working-directory: ${{ env.TF_WORKING_DIR }}
         run: |
           terraform init \
             -input=false \
-            -backend-config="key=ephemeral/pr-${PR_ID}/terraform.tfstate"
+            -backend-config="bucket=${{ secrets.tfstate-bucket-name }}" \
+            -backend-config="key=ephemeral/pr-${PR_ID}/terraform.tfstate" \
+            -backend-config="region=us-east-1"
 
       - name: Terraform Apply (ephemeral env)
         working-directory: ${{ env.TF_WORKING_DIR }}
@@ -59,19 +65,6 @@ jobs:
             -no-color \
             -input=false \
             -auto-approve \
-            -var="env_id=pr-${PR_ID}"
-
-      - name: Read preview URL
-        id: preview_url
-        working-directory: ${{ env.TF_WORKING_DIR }}
-        run: |
-          URL=$(terraform output -raw preview_url)
-          echo "preview_url=$URL" >> "$GITHUB_OUTPUT"
-
-      - name: Read S3 bucket name
-        id: bucket_name
-        working-directory: ${{ env.TF_WORKING_DIR }}
-        run: |
-          BUCKET=$(terraform output -raw bucket_name)
-          echo "bucket_name=$BUCKET" >> "$GITHUB_OUTPUT"
+            -var="acm_certificate_arn=${{ secrets.acm_certificate_arn }}" \
+            -var="ephemeral_id=pr-${PR_ID}"
 
