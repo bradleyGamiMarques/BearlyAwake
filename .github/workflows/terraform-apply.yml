@@ -1,0 +1,64 @@
+name: Terraform Apply
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        required: true
+        type: string
+      aws-region:
+        required: true
+        type: string
+      env-name:
+        required: true
+        type: string
+    secrets:
+      terraform-role-arn:
+        required: true
+      dev_cloudfront_distribution_id:
+        required: false
+      acm_certificate_arn:
+        required: false
+
+jobs:
+  apply:
+    name: Terraform Apply (${{ inputs.env-name }})
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5.1.0
+        with:
+          role-to-assume: ${{ secrets.terraform-role-arn }}
+          aws-region: ${{ inputs.aws-region }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@3.1.2
+        with:
+          terraform_version: '1.13.5'
+
+      # NEW: Export Terraform variables
+      - name: Export Terraform variables
+        run: |
+          if [ -n "${{ secrets.dev_cloudfront_distribution_id }}" ]; then
+            echo "TF_VAR_dev_cloudfront_distribution_id=${{ secrets.dev_cloudfront_distribution_id }}" >> "$GITHUB_ENV"
+          fi
+          if [ -n "${{ secrets.acm_certificate_arn }}" ]; then
+            echo "TF_VAR_acm_certificate_arn=${{ secrets.acm_certificate_arn }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Terraform Init
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform init -input=false
+
+      - name: Terraform Apply
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform apply -no-color -input=false -auto-approve
+

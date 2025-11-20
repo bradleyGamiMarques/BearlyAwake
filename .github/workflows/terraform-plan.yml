@@ -1,0 +1,137 @@
+name: Terraform Plan
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        required: true
+        type: string
+      aws-region:
+        required: true
+        type: string
+      env-name:
+        required: true
+        type: string
+    secrets:
+      terraform-role-arn:
+        required: true
+      dev_cloudfront_distribution_id:
+        required: false
+      acm_certificate_arn:
+        required: false
+
+jobs:
+  plan:
+    name: Terraform Plan (${{ inputs.env-name }})
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.terraform-role-arn }}
+          aws-region: ${{ inputs.aws-region }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3.1.2
+        with:
+          terraform_version: '1.13.5'
+
+      - name: Export Terraform variables
+        run: |
+          if [ -n "${{ secrets.dev_cloudfront_distribution_id }}" ]; then
+            echo "TF_VAR_dev_cloudfront_distribution_id=${{ secrets.dev_cloudfront_distribution_id }}" >> "$GITHUB_ENV"
+          fi
+          if [ -n "${{ secrets.acm_certificate_arn }}" ]; then
+            echo "TF_VAR_acm_certificate_arn=${{ secrets.acm_certificate_arn }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Terraform Init
+        id: init
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        id: validate
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        id: plan
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform plan -no-color -input=false
+        continue-on-error: true
+
+      - name: Comment plan on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        env:
+          PLAN: ${{ steps.plan.outputs.stdout }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const plan = process.env.PLAN || '';
+            const initOutcome = '${{ steps.init.outcome }}';
+            const validateOutcome = '${{ steps.validate.outcome }}';
+            const planOutcome = '${{ steps.plan.outcome }}';
+            const envName = '${{ inputs.env-name }}';
+
+            const marker = `Terraform Plan (${envName})`;
+
+            const body = `
+            #### Terraform Init (${envName}) ⚙️ \`${initOutcome}\`
+            #### Terraform Validate (${envName}) 🤖 \`${validateOutcome}\`
+            #### Terraform Plan (${envName}) 📖 \`${planOutcome}\`
+
+            <details><summary>Show Plan</summary>
+
+            \`\`\`
+            ${plan}
+            \`\`\`
+
+            </details>
+            `;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(
+              (comment) =>
+                comment.user.type === 'Bot' &&
+                typeof comment.body === 'string' &&
+                comment.body.includes(marker)
+            );
+
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Fail if plan failed
+        if: steps.plan.outcome == 'failure'
+        run: |
+          echo "Terraform plan failed"
+          exit 1
+

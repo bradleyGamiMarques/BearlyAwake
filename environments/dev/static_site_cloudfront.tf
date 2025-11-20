@@ -1,0 +1,20 @@
+module "dev_static_site" {
+  source = "../../modules/static_site_cloudfront"
+
+  # High-level config
+  project_name = var.project_name
+  environment  = "dev"
+
+  # DNS
+  root_domain_name = var.domain_name # e.g. "bearlyawake.io"
+  subdomain        = "dev"           # dev.bearlyawake.io
+
+  # S3 bucket (already defined in dev S3 config, e.g. s3.tf)
+  bucket_name                 = aws_s3_bucket.web_app.bucket
+  bucket_arn                  = aws_s3_bucket.web_app.arn
+  bucket_regional_domain_name = aws_s3_bucket.web_app.bucket_regional_domain_name
+
+  # TLS
+  acm_certificate_arn = var.acm_certificate_arn
+}
+

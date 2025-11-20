@@ -7,11 +7,7 @@ variable "project_name" {
 variable "domain_name" {
   description = "Hosted zone root domain in Route53."
   type        = string
-}
-
-variable "site_domain_name" {
-  description = "The exact domain for this app (e.g. dev.bearlyawake.io)."
-  type        = string
+  default     = "bearlyawake.io"
 }
 
 variable "aws_region" {

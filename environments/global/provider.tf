@@ -1,4 +1,3 @@
 provider "aws" {
-  region  = "us-east-1"
-  profile = "bradley_marques_developer"
+  region = var.aws_region
 }
