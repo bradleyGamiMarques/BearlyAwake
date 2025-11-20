@@ -40,7 +40,7 @@ jobs:
           aws-region: ${{ inputs.aws-region }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@3.1.2
+        uses: hashicorp/setup-terraform@v3.1.2
         with:
           terraform_version: '1.13.5'
 
