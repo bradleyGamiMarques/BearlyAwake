@@ -42,12 +42,13 @@ const HeroHeader = () => {
             </span>{' '}
             fleet.
           </h1>
-
           <p className="mt-8 text-lg md:text-2xl leading-relaxed font-medium text-[#d9e7e0]">
             BearlyAwake enables marketing teams to manage lockscreens
             <br className="hidden sm:inline" />
-            in an enterprise environment at scale — without relying on IT.
-          </p>
+            <span className="ml-1 sm:ml-0">
+              in an enterprise environment at scale — without relying on IT.
+            </span>
+          </p>{' '}
         </div>
       </div>
     </section>

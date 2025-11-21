@@ -1,14 +1,15 @@
 # Look up existing hosted zone for root domain (e.g., bearlyawake.io)
 data "aws_route53_zone" "primary" {
-  name         = var.domain_name
+  name         = var.root_domain_name
   private_zone = false
 }
 
 # Wildcard + apex certificate for CloudFront, in us-east-1
 resource "aws_acm_certificate" "site_cert" {
-  domain_name = var.domain_name
+  domain_name = var.root_domain_name
   subject_alternative_names = [
-    "*.${var.domain_name}",
+    "*.${var.root_domain_name}",         # *.bearlyawake.io
+    "*.preview.${var.root_domain_name}", # *.preview.bearlyawake.io
   ]
 
   validation_method = "DNS"
@@ -22,30 +23,17 @@ resource "aws_acm_certificate" "site_cert" {
   }
 }
 
-locals {
-  # Group validation options by record name, because ACM can emit
-  # multiple domain_validation_options that share the same
-  # resource_record_name (e.g. apex + wildcard).
-  #
-  # The inner "for ... : ... => dvo..." uses "..." to group duplicates
-  # into a list. Then we take the first item in each list.
-  cert_validation_records = {
-    for record_name, dvos in {
-      for dvo in aws_acm_certificate.site_cert.domain_validation_options :
-      dvo.resource_record_name => dvo...
-    } :
-    record_name => {
-      name   = record_name
-      type   = dvos[0].resource_record_type
-      record = dvos[0].resource_record_value
-    }
-  }
-}
-
 # DNS records for validating the certificate
 resource "aws_route53_record" "site_cert_validation" {
-  # Use the deduped map from locals
-  for_each = local.cert_validation_records
+  # Build a map keyed by domain_name; each value has the DNS record info
+  for_each = {
+    for dvo in aws_acm_certificate.site_cert.domain_validation_options :
+    dvo.domain_name => {
+      name   = dvo.resource_record_name
+      type   = dvo.resource_record_type
+      record = dvo.resource_record_value
+    }
+  }
 
   zone_id = data.aws_route53_zone.primary.zone_id
   name    = each.value.name
@@ -57,7 +45,6 @@ resource "aws_route53_record" "site_cert_validation" {
   # allow Terraform to update it.
   allow_overwrite = true
 }
-
 resource "aws_acm_certificate_validation" "site_cert" {
   certificate_arn         = aws_acm_certificate.site_cert.arn
   validation_record_fqdns = [for r in aws_route53_record.site_cert_validation : r.fqdn]

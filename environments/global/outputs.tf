@@ -3,6 +3,11 @@ output "wildcard_certificate_arn" {
   value       = aws_acm_certificate_validation.site_cert.certificate_arn
 }
 
+output "root_domain_name" {
+  description = "The global root domain name for all environments"
+  value       = var.root_domain_name
+}
+
 output "hosted_zone_id" {
   description = "Route 53 hosted zone ID for the root domain."
   value       = data.aws_route53_zone.primary.zone_id

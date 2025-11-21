@@ -17,8 +17,6 @@ on:
         required: true
       tfstate-bucket-name:
         required: true
-      acm_certificate_arn:
-        required: true
 
 jobs:
   apply:
@@ -65,6 +63,5 @@ jobs:
             -no-color \
             -input=false \
             -auto-approve \
-            -var="acm_certificate_arn=${{ secrets.acm_certificate_arn }}" \
             -var="ephemeral_id=pr-${PR_ID}"
 

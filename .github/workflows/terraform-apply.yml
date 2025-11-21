@@ -44,16 +44,6 @@ jobs:
         with:
           terraform_version: '1.13.5'
 
-      # NEW: Export Terraform variables
-      - name: Export Terraform variables
-        run: |
-          if [ -n "${{ secrets.dev_cloudfront_distribution_id }}" ]; then
-            echo "TF_VAR_dev_cloudfront_distribution_id=${{ secrets.dev_cloudfront_distribution_id }}" >> "$GITHUB_ENV"
-          fi
-          if [ -n "${{ secrets.acm_certificate_arn }}" ]; then
-            echo "TF_VAR_acm_certificate_arn=${{ secrets.acm_certificate_arn }}" >> "$GITHUB_ENV"
-          fi
-
       - name: Terraform Init
         working-directory: ${{ inputs.working-directory }}
         run: terraform init -input=false
