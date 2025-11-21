@@ -4,12 +4,6 @@ variable "project_name" {
   default     = "BearlyAwake"
 }
 
-variable "domain_name" {
-  description = "Hosted zone root domain in Route53."
-  type        = string
-  default     = "bearlyawake.io"
-}
-
 variable "aws_region" {
   description = "AWS region to deploy into"
   type        = string
@@ -21,9 +15,3 @@ variable "environment" {
   type        = string
   default     = "dev"
 }
-
-variable "acm_certificate_arn" {
-  description = "ARN of the ACM certificate from the global stack."
-  type        = string
-}
-

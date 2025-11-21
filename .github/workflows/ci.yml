@@ -8,7 +8,7 @@ on:
       - opened
       - synchronize
       - reopened
-      - closed    # needed so we can destroy the ephemeral env on close
+      - closed    # needed so we can destroy the preview env on close
   push:
     branches:
       - main
@@ -71,16 +71,17 @@ jobs:
       - name: Build Web
         run: yarn build:web
 
-      - name: Upload web build artifacts 
+      - name: Upload web build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: web-build
-          path: apps/web/out 
+          path: apps/web/out
 
-  # ──────────────────────────────────────
-  # Terraform PLAN (global & dev) on PRs
-  # ──────────────────────────────────────
+  # ─────────────────────────────────
+  # Terraform plan global infra on PR
+  # ─────────────────────────────────
   terraform-plan-global:
+    name: Run terraform plan in environments/global
     needs: web-ci
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-plan.yml
@@ -90,10 +91,12 @@ jobs:
       env-name: Global
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
-      # Used to give the web-deploy role permissions to invalidate CloudFront
-      dev_cloudfront_distribution_id: ${{ secrets.DEV_CLOUDFRONT_DISTRIBUTION_ID }}
 
+  # ──────────────────────────────
+  # Terraform plan dev infra on PR
+  # ──────────────────────────────
   terraform-plan-dev:
+    name: Run terraform plan in environments/dev
     needs: [web-ci, terraform-plan-global]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-plan.yml
@@ -103,12 +106,12 @@ jobs:
       env-name: Dev
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
-      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
-  # ──────────────────────────────────────
-  # Terraform APPLY for long-lived envs on main
-  # ──────────────────────────────────────
+  # ────────────────────────────
+  # Terraform apply global infra
+  # ────────────────────────────
   terraform-apply-global:
+    name: Run terraform apply in environments/global
     needs: web-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/terraform-apply.yml
@@ -118,11 +121,12 @@ jobs:
       env-name: Global
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
-      # Used to give the web-deploy role permissions to invalidate CloudFront
-      dev_cloudfront_distribution_id: ${{ secrets.DEV_CLOUDFRONT_DISTRIBUTION_ID }}
-      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
+  # ─────────────────────────
+  # Terraform apply dev infra
+  # ─────────────────────────
   terraform-apply-dev:
+    name: Run terraform apply in environments/dev
     needs: [web-ci, terraform-apply-global]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/terraform-apply.yml
@@ -132,16 +136,17 @@ jobs:
       env-name: Dev
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
-      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
   # ──────────────────────────────────────
-  # Deploy to long-lived DEV on main only
+  # Deploy to long-lived dev on main only
   # ──────────────────────────────────────
   deploy-dev-main:
     name: Deploy DEV (main)
     runs-on: ubuntu-latest
     needs: [terraform-apply-dev]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      DEV_CF_ALIAS: dev.bearlyawake.io
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -158,20 +163,37 @@ jobs:
           role-to-assume: ${{ secrets.BEARLYAWAKE_DEV_WEB_DEPLOY }}
           aws-region: us-east-1
 
+      - name: Resolve DEV CloudFront distribution ID
+        id: resolve-dev-cf
+        run: |
+          echo "Resolving CloudFront distribution for alias ${DEV_CF_ALIAS}"
+          DEV_DISTRIBUTION_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?Aliases.Items[?@=='${DEV_CF_ALIAS}']].Id | [0]" \
+            --output text)
+
+          if [ -z "$DEV_DISTRIBUTION_ID" ] || [ "$DEV_DISTRIBUTION_ID" = "None" ]; then
+            echo "Failed to resolve CloudFront distribution for alias ${DEV_CF_ALIAS}" >&2
+            exit 1
+          fi
+
+          echo "Resolved dev_distribution_id=${DEV_DISTRIBUTION_ID}"
+          echo "dev_distribution_id=${DEV_DISTRIBUTION_ID}" >> "$GITHUB_OUTPUT"
+
       - name: Sync static site to DEV S3
         run: |
           aws s3 sync apps/web/out s3://bearlyawake-webapp-dev-us-east-1 --delete
+
       - name: Invalidate DEV CloudFront cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.DEV_CLOUDFRONT_DISTRIBUTION_ID }} \
+            --distribution-id ${{ steps.resolve-dev-cf.outputs.dev_distribution_id }} \
             --paths "/*"
 
-  # ──────────────────────────────────────
-  # Ephemeral PR environment: APPLY + DEPLOY
-  # ──────────────────────────────────────
+  # ────────────────────────
+  # Ephemeral PR environment
+  # ────────────────────────
   ephemeral-apply:
-    name: Apply ephemeral PR env
+    name: Apply ephemeral Terraform resources for PR
     needs: [web-ci, terraform-plan-global, terraform-plan-dev]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-ephemeral-apply.yml
@@ -182,19 +204,21 @@ jobs:
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
       tfstate-bucket-name: ${{ secrets.TFSTATE_BUCKET_NAME }}
-      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
 
+  # ──────────────────────────────────────────────────
+  # PR deploy using shared preview bucket / CloudFront
+  # ──────────────────────────────────────────────────
   ephemeral-deploy:
-    name: Deploy to ephemeral PR env
+    name: Deploy PR preview static site
     runs-on: ubuntu-latest
     needs: [web-ci, ephemeral-apply]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     env:
       PR_ID: ${{ github.event.pull_request.number }}
-      # Matches local.subdomain + root_domain_name in environments/ephemeral
-      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}.bearlyawake.io
-      # Matches local.bucket_name in environments/ephemeral/locals.tf
-      BUCKET_NAME: bearlyawake-webapp-ephemeral-pr-${{ github.event.pull_request.number }}-us-east-1
+      EPHEMERAL_ID: pr-${{ github.event.pull_request.number }}
+      PREVIEW_BUCKET: ${{ secrets.PREVIEW_WEBAPP_BUCKET_NAME }}
+      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}.preview.bearlyawake.io/
+      PREVIEW_CF_ALIAS: "*.preview.bearlyawake.io"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -205,16 +229,39 @@ jobs:
           name: web-build
           path: apps/web/out
 
-      - name: Configure AWS credentials (ephemeral)
+      - name: Configure AWS credentials (preview)
         uses: aws-actions/configure-aws-credentials@v5
         with:
-          role-to-assume: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
-          aws-region: us-east-1
+          role-to-assume: ${{ secrets.BEARLYAWAKE_PREVIEW_WEB_DEPLOY }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sync static site to ephemeral S3
+      - name: Resolve preview CloudFront distribution ID
+        id: resolve-preview-cf
         run: |
-          echo "Ephemeral bucket name: ${BUCKET_NAME}"
-          aws s3 sync apps/web/out "s3://${BUCKET_NAME}" --delete
+          echo "Resolving CloudFront distribution for alias ${PREVIEW_CF_ALIAS}"
+          PREVIEW_DISTRIBUTION_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?Aliases.Items[?@=='${PREVIEW_CF_ALIAS}']].Id | [0]" \
+            --output text)
+
+          if [ -z "$PREVIEW_DISTRIBUTION_ID" ] || [ "$PREVIEW_DISTRIBUTION_ID" = "None" ]; then
+            echo "Failed to resolve CloudFront distribution for alias ${PREVIEW_CF_ALIAS}" >&2
+            exit 1
+          fi
+
+          echo "Resolved preview_distribution_id=${PREVIEW_DISTRIBUTION_ID}"
+          echo "preview_distribution_id=${PREVIEW_DISTRIBUTION_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Sync static site to preview S3
+        run: |
+          echo "Preview bucket: ${PREVIEW_BUCKET}"
+          echo "Syncing to prefix: pr-${PR_ID}/"
+          aws s3 sync "apps/web/out" "s3://${PREVIEW_BUCKET}/pr-${PR_ID}/" --delete
+
+      - name: Invalidate preview CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ steps.resolve-preview-cf.outputs.preview_distribution_id }} \
+            --paths "/*"
 
       - name: Comment preview URL on PR
         uses: actions/github-script@v8
@@ -226,17 +273,20 @@ jobs:
             const url = process.env.PREVIEW_URL;
             const marker = 'Ephemeral preview environment';
             const body = `🚀 **${marker}**\n\nPreview this PR at:\n\n${url}\n`;
+
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
             });
+
             const existing = comments.find(
               (comment) =>
-                comment.user.type === 'Bot' &&
+                comment.user?.type === 'Bot' &&
                 typeof comment.body === 'string' &&
                 comment.body.includes(marker)
             );
+
             if (existing) {
               await github.rest.issues.updateComment({
                 owner: context.repo.owner,
@@ -253,11 +303,11 @@ jobs:
               });
             }
 
-  # ──────────────────────────────────────
-  # Ephemeral PR environment: DESTROY on PR close
-  # ──────────────────────────────────────
+  # ────────────────────────
+  # Ephemeral PR environment
+  # ────────────────────────
   ephemeral-destroy:
-    name: Destroy ephemeral PR env
+    name: Destroy ephemeral Terraform resources for PR
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     uses: ./.github/workflows/terraform-ephemeral-destroy.yml
     with:
@@ -267,5 +317,27 @@ jobs:
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
       tfstate-bucket-name: ${{ secrets.TFSTATE_BUCKET_NAME }}
-      acm_certificate_arn: ${{ secrets.WILDCARD_ACM_CERTIFICATE_ARN }}
+
+  # ─────────────────────────────────────
+  # PR Preview assets cleanup on PR close
+  # ─────────────────────────────────────
+  preview-destroy:
+    name: Cleanup PR preview assets
+    runs-on: ubuntu-latest
+    needs: [ephemeral-destroy]
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    env:
+      PR_ID: ${{ github.event.pull_request.number }}
+      PREVIEW_BUCKET: ${{ secrets.PREVIEW_WEBAPP_BUCKET_NAME }}
+    steps:
+      - name: Configure AWS credentials (preview cleanup)
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.BEARLYAWAKE_PREVIEW_WEB_DEPLOY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Delete preview objects for PR
+        run: |
+          echo "Cleaning up s3://${PREVIEW_BUCKET}/pr-${PR_ID}/"
+          aws s3 rm "s3://${PREVIEW_BUCKET}/pr-${PR_ID}/" --recursive || true
 

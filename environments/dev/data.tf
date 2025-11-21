@@ -4,7 +4,7 @@ data "aws_iam_policy_document" "web_deploy_dev_assume_role" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_oidc_provider_arn]
     }
 
     condition {
@@ -24,16 +24,6 @@ data "aws_iam_policy_document" "web_deploy_dev_assume_role" {
   }
 }
 
-resource "aws_iam_role" "web_deploy_dev" {
-  name               = "bearlyawake-dev-web-deploy"
-  assume_role_policy = data.aws_iam_policy_document.web_deploy_dev_assume_role.json
-
-  tags = {
-    ManagedBy   = "terraform"
-    Environment = "dev"
-    Purpose     = "web-app-deploy"
-  }
-}
 
 data "aws_iam_policy_document" "web_deploy_dev_s3" {
   statement {
@@ -46,10 +36,10 @@ data "aws_iam_policy_document" "web_deploy_dev_s3" {
 
     resources = [
       # Bucket itself (needed for ListBucket)
-      "arn:aws:s3:::${local.dev_webapp_bucket_name}",
+      "arn:aws:s3:::${local.bucket_name}",
 
       # Objects in the bucket (needed for Put/Delete/Abort)
-      "arn:aws:s3:::${local.dev_webapp_bucket_name}/*",
+      "arn:aws:s3:::${local.bucket_name}/*",
     ]
   }
   statement {
@@ -57,18 +47,13 @@ data "aws_iam_policy_document" "web_deploy_dev_s3" {
       "cloudfront:CreateInvalidation",
     ]
     resources = [
-      local.dev_cloudfront_distribution_arn,
+      module.dev_static_site.cloudfront_distribution_arn,
     ]
   }
+  statement {
+    actions = [
+      "cloudfront:ListDistributions",
+    ]
+    resources = ["*"]
+  }
 }
-
-resource "aws_iam_policy" "web_deploy_dev_s3" {
-  name   = "bearlyawake-dev-web-deploy-s3"
-  policy = data.aws_iam_policy_document.web_deploy_dev_s3.json
-}
-
-resource "aws_iam_role_policy_attachment" "web_deploy_dev_attach" {
-  role       = aws_iam_role.web_deploy_dev.name
-  policy_arn = aws_iam_policy.web_deploy_dev_s3.arn
-}
-

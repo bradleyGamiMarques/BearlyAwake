@@ -1,10 +1,21 @@
+resource "aws_cloudfront_function" "preview_prefix" {
+  count = var.subdomain == "preview" ? 1 : 0
+
+  name    = "${var.project_name}-${var.environment}-preview-prefix"
+  runtime = "cloudfront-js-1.0"
+  comment = "Rewrite URIs for PR preview subdomains to /pr-<id>/..."
+  publish = true
+
+  code = file("${path.module}/cloudfront_router_preview.js")
+}
+
 resource "aws_cloudfront_distribution" "web_app" {
   enabled             = true
   comment             = "${var.project_name} ${var.environment} web app"
   default_root_object = "index.html"
 
   # e.g. dev.bearlyawake.io, pr-123.bearlyawake.io
-  aliases = [local.fqdn]
+  aliases = local.aliases
 
   origin {
     domain_name              = var.bucket_regional_domain_name
@@ -24,6 +35,13 @@ resource "aws_cloudfront_distribution" "web_app" {
 
       cookies {
         forward = "none"
+      }
+    }
+    dynamic "function_association" {
+      for_each = var.subdomain == "preview" ? [1] : []
+      content {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.preview_prefix[0].arn
       }
     }
   }
