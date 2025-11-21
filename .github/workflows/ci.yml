@@ -217,7 +217,7 @@ jobs:
       PR_ID: ${{ github.event.pull_request.number }}
       EPHEMERAL_ID: pr-${{ github.event.pull_request.number }}
       PREVIEW_BUCKET: ${{ secrets.PREVIEW_WEBAPP_BUCKET_NAME }}
-      PREVIEW_URL: https://preview.bearlyawake.io/pr-${{ github.event.pull_request.number }}/
+      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}.preview.bearlyawake.io/
       PREVIEW_CF_ALIAS: "*.preview.bearlyawake.io"
     steps:
       - name: Checkout

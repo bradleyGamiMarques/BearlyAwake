@@ -17,3 +17,8 @@ output "tf_state_bucket_name" {
   value       = local.tf_state_bucket_name
   description = "Name of the S3 bucket used for Terraform state"
 }
+
+output "aws_iam_openid_connect_provider_github_arn" {
+  value       = aws_iam_openid_connect_provider.github.arn
+  description = "ARN of the openid connect provider"
+}

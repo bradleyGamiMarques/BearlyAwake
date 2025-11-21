@@ -6,7 +6,7 @@ module "preview_static_site" {
   # All PRs will be under preview.bearlyawake.io
   root_domain_name = var.root_domain_name
   # This will become *.preview.bearlyawake.io
-  subdomain = "*.preview"
+  subdomain = "preview"
 
   bucket_name                 = aws_s3_bucket.preview_web_app.bucket
   bucket_arn                  = aws_s3_bucket.preview_web_app.arn
