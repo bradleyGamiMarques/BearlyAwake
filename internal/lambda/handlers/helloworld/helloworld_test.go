@@ -13,7 +13,7 @@ func TestHandler(t *testing.T) {
 
 	const wantOrigin = "https://bearlyawake.io"
 	ctx := context.Background()
-	event := events.APIGatewayV2HTTPRequest{}
+	event := events.APIGatewayProxyRequest{}
 
 	resp, err := Handler(ctx, event)
 	if err != nil {

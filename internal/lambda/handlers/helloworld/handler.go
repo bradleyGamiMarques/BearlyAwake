@@ -10,15 +10,15 @@ import (
 	"net/http"
 )
 
-func Handler(ctx context.Context, event events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
-	logging.LogAPIGatewayV2Request(ctx, event, "handling hello world request")
+func Handler(ctx context.Context, event events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
+	logging.LogAPIGatewayProxyRequest(ctx, event, "handling hello world request")
 
 	headers := map[string]string{
 		"Content-Type":                "application/json",
 		"Content-Language":            "en",
 		"Access-Control-Allow-Origin": env.AllowedOrigin(),
 	}
-	return events.APIGatewayV2HTTPResponse{
+	return events.APIGatewayProxyResponse{
 		StatusCode: http.StatusOK,
 		Body:       `{"message": "Hello World!"}`,
 		Headers:    headers,
