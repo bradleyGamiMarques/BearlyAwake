@@ -57,13 +57,3 @@ data "aws_iam_policy_document" "web_deploy_dev_s3" {
     resources = ["*"]
   }
 }
-resource "aws_iam_role" "web_deploy_dev" {
-  name               = "bearlyawake-dev-web-deploy"
-  assume_role_policy = data.aws_iam_policy_document.web_deploy_dev_assume_role.json
-
-  tags = {
-    ManagedBy   = "terraform"
-    Environment = "dev"
-    Purpose     = "dev-web-app-deploy"
-  }
-}
