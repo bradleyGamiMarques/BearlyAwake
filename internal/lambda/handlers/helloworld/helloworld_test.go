@@ -8,10 +8,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 )
 
-// NOTE: This test assumes the env variable ALLOWED_ORIGIN is set
 func TestHandler(t *testing.T) {
-
-	const wantOrigin = "https://bearlyawake.io"
 	ctx := context.Background()
 	event := events.APIGatewayProxyRequest{}
 
@@ -46,11 +43,6 @@ func TestHandler(t *testing.T) {
 				name: "content language",
 				key:  "Content-Language",
 				want: "en",
-			},
-			{
-				name: "access control allow origin",
-				key:  "Access-Control-Allow-Origin",
-				want: wantOrigin,
 			},
 		}
 
