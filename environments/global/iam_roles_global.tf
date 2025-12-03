@@ -9,16 +9,6 @@ resource "aws_iam_role" "apigw_cloudwatch_logs" {
   }
 }
 
-resource "aws_iam_role" "web_deploy_preview" {
-  name               = "bearlyawake-web-deploy-preview"
-  assume_role_policy = module.assume_role_with_web_identity_policy_document.json
-  tags = {
-    ManagedBy   = "terraform"
-    Environment = "preview"
-    Purpose     = "web-app-deploy-preview"
-  }
-}
-
 # IAM role used by CI to deploy terraform infra changes
 resource "aws_iam_role" "terraform_deploy" {
   name               = "terraform-deploy-role"
@@ -29,9 +19,9 @@ resource "aws_iam_role" "terraform_deploy" {
     Purpose   = "terraform-deploy"
   }
 }
-# ********************************************
-# Policy attachments for TerraformDeployRole *
-# ********************************************
+# **********************************************
+# Policy attachments for terraform-deploy-role *
+# **********************************************
 resource "aws_iam_role_policy_attachment" "terraform_power_user" {
   role       = aws_iam_role.terraform_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/PowerUserAccess"
