@@ -1,0 +1,68 @@
+name: Go CI
+
+on: [workflow_call]
+
+env:
+  ALLOWED_ORIGIN: "https://bearlyawake.io"
+
+jobs:
+  test-go:
+    name: Run Go tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.25.3"
+          check-latest: false
+      
+      - name: Cache go build and module files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      # Build Lambda bootstrap binaries (linux/arm64) from each ./cmd/<name> directory
+      #
+      # For each ./cmd/<name>:
+      #   - Binary: dist/lambda/<name>/bootstrap
+      #   - Zip:    dist/lambda/<name>/bootstrap.zip
+      - name: Build Lambda bootstrap binaries (linux/arm64)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          mkdir -p dist/lambda
+
+          for dir in ./cmd/*; do
+            if [ -d "$dir" ]; then
+              name="$(basename "$dir")"
+              outdir="dist/lambda/${name}"
+
+              echo "Building Lambda for cmd/${name} -> ${outdir}"
+
+              mkdir -p "${outdir}"
+
+              # Build for AWS Lambda (provided.al2023, arm64)
+              GOOS=linux GOARCH=arm64 CGO_ENABLED=0 \
+                go build -o "${outdir}/bootstrap" "${dir}"
+
+              # Package as bootstrap.zip (bootstrap must be at the zip root)
+              (
+                cd "${outdir}"
+                zip -q bootstrap.zip bootstrap
+              )
+            fi
+          done
+      
+      - name: Run Go tests
+        run:  |
+          go test ./...

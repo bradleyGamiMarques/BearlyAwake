@@ -29,7 +29,6 @@ resource "aws_cloudfront_distribution" "web_app" {
     content {
       domain_name = var.api_execute_domain_name
       origin_id   = "api-gateway-origin"
-      origin_path = "/${var.api_stage_name}"
 
       custom_origin_config {
         origin_protocol_policy = "https_only"

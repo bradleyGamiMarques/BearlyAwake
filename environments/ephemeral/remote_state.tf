@@ -7,4 +7,3 @@ data "terraform_remote_state" "global" {
     region = "us-east-1"
   }
 }
-
