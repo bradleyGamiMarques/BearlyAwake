@@ -1,4 +1,4 @@
-resource "aws_s3_bucket" "web_app" {
+resource "aws_s3_bucket" "web_app_dev" {
   bucket        = local.bucket_name
   force_destroy = true
 
@@ -10,16 +10,16 @@ resource "aws_s3_bucket" "web_app" {
   }
 }
 
-resource "aws_s3_bucket_ownership_controls" "web_app" {
-  bucket = aws_s3_bucket.web_app.id
+resource "aws_s3_bucket_ownership_controls" "web_app_dev" {
+  bucket = aws_s3_bucket.web_app_dev.id
 
   rule {
     object_ownership = "BucketOwnerPreferred"
   }
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "web_app" {
-  bucket = aws_s3_bucket.web_app.id
+resource "aws_s3_bucket_server_side_encryption_configuration" "web_app_dev" {
+  bucket = aws_s3_bucket.web_app_dev.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -28,8 +28,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "web_app" {
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "web_app" {
-  bucket = aws_s3_bucket.web_app.id
+resource "aws_s3_bucket_public_access_block" "web_app_dev" {
+  bucket = aws_s3_bucket.web_app_dev.id
 
   block_public_acls       = true
   block_public_policy     = true
