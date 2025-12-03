@@ -6,7 +6,7 @@ variable "project_name" {
 }
 
 variable "environment" {
-  description = "Environment name, e.g. dev, prod, ephemeral-pr-123"
+  description = "Environment name, e.g. dev, prod, pr-123"
   type        = string
 }
 
@@ -46,3 +46,28 @@ variable "price_class" {
   default     = "PriceClass_100"
 }
 
+variable "api_enabled" {
+  description = "Whether to route /api/* through this distribution to an API Gateway origin"
+  type        = bool
+  default     = false
+}
+
+variable "api_execute_domain_name" {
+  description = <<DESC
+API Gateway execute-api domain name (no protocol), e.g.
+  abcd1234.execute-api.us-west-1.amazonaws.com
+  api_execute_domain_name -> required when api_enabled == true
+DESC
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.api_enabled == false || length(trimspace(var.api_execute_domain_name)) > 0
+    error_message = "When api_enabled is true, api_execute_domain_name must be set to a non-empty execute-api domain name, e.g. abcd1234.execute-api.us-west-1.amazonaws.com"
+  }
+}
+
+variable "api_stage_name" {
+  description = "Stage name of the API Gateway REST API (e.g. api). Used as the origin_path"
+  type        = string
+  default     = "api"
+}

@@ -17,22 +17,20 @@ function handler(event) {
     return request;
   }
 
-  var prId = match[1]; // "123" from "pr-123.preview.bearlyawake.io"
-  var prefix = '/pr-' + prId;
+  var prId = match[1];
+  var uri = request.uri || "/";
 
-  // Normalize URI
-  var uri = request.uri || '/';
-
-  // If the URI is already prefixed with /pr-<id>, do nothing
-  // This prevents double-prefixing on internal links or redirects.
-  if (uri === prefix || uri.startsWith(prefix + '/')) {
+  // Do NOT rewrite API calls. Let /api/* go to the API origin unchanged.
+  if (uri.indexOf("/api/") === 0) {
     return request;
   }
 
+  var prefix = "/pr-" + prId;
+
   // If root request ("/"), rewrite to the PR's index.html
   // so https://pr-123.preview.bearlyawake.io/ -> /pr-123/index.html
-  if (uri === '/') {
-    request.uri = prefix + '/index.html';
+  if (uri === "/") {
+    request.uri = prefix + "/index.html";
     return request;
   }
 
