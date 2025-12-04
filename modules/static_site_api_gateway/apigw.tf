@@ -6,8 +6,8 @@ resource "aws_api_gateway_rest_api" "this" {
   endpoint_configuration {
     types = ["REGIONAL"]
   }
-
-  tags = var.tags
+  region = var.region
+  tags   = var.tags
 }
 
 #
