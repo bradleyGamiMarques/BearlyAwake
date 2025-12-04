@@ -21,7 +21,7 @@ module "hello_world_lambda_ephemeral" {
   # Optional environment variables
   environment = {
     variables = {
-      ALLOWED_ORIGIN = "https://pr-${var.ephemeral_id}.preview.bearlyawake.io"
+      ALLOWED_ORIGIN = "https://${var.ephemeral_id}.preview.bearlyawake.io"
     }
   }
 }
