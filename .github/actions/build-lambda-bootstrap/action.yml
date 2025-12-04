@@ -1,0 +1,45 @@
+name: Build Lambda bootstrap binaries
+description: Build linux/arm64 bootstrap.zip for each ./cmd/<name> for AWS Lambda (provided.al2023)
+
+inputs:
+  terraform-root:
+    description: >
+      Path to the Terraform working directory (path.root).
+      Zips will be placed under <terraform-root>/dist/lambda/<name>/bootstrap.zip
+    required: true
+    default: "."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build Lambda bootstrap binaries (linux/arm64)
+      shell: bash
+      env:
+        TF_ROOT: ${{ inputs.terraform-root }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+
+        mkdir -p "${TF_ROOT}/dist/lambda"
+
+        for dir in ./cmd/*; do
+          if [ -d "$dir" ]; then
+            name="$(basename "$dir")"
+            outdir="${TF_ROOT}/dist/lambda/${name}"
+
+            echo "Building Lambda for cmd/${name} -> ${outdir}"
+
+            mkdir -p "${outdir}"
+
+            # Build for AWS Lambda (provided.al2023, arm64)
+            GOOS=linux GOARCH=arm64 CGO_ENABLED=0 \
+              go build -o "${outdir}/bootstrap" "${dir}"
+
+            # Package as bootstrap.zip (bootstrap must be at the zip root)
+            (
+              cd "${outdir}"
+              zip -q bootstrap.zip bootstrap
+            )
+          fi
+        done
+

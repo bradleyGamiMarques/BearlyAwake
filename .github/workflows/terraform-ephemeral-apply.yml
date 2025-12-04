@@ -36,6 +36,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.25.3"
+          check-latest: false
+
+      - name: Cache go build and module files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Build Lambda bootstrap binaries (linux/arm64)
+        uses: ./.github/actions/build-lambda-bootstrap
+        with:
+          terraform-root: ${{ env.TF_WORKING_DIR }}
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
         with:
