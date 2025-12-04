@@ -2,7 +2,7 @@ output "apigw_cloudwatch_logs_role_arn" {
   description = "IAM role ARN used by API Gateway at the account level for CloudWatch logs"
   value       = aws_iam_role.apigw_cloudwatch_logs.arn
 }
-output "assume_role_with_web_identity_policy_json" {
+output "assume_role_with_web_identity_policy_document_json" {
   description = "Trust policy JSON for the GitHub OIDC"
   value       = module.assume_role_with_web_identity_policy_document.json
 }

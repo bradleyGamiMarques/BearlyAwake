@@ -235,6 +235,7 @@ jobs:
       aws-region: us-east-1
       env-name: Ephemeral
       lambda-artifact-name: lambda-ephemeral-dist
+      ephemeral-id: pr-${{ github.event.pull_request.number }}
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
 

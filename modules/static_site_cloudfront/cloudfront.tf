@@ -31,7 +31,7 @@ resource "aws_cloudfront_distribution" "web_app" {
       origin_id   = "api-gateway-origin"
 
       custom_origin_config {
-        origin_protocol_policy = "https_only"
+        origin_protocol_policy = "https-only"
         http_port              = 80
         https_port             = 443
         origin_ssl_protocols   = ["TLSv1.2"]

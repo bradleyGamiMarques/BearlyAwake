@@ -8,3 +8,7 @@ output "function_name" {
   value       = aws_lambda_function.this.function_name
 }
 
+output "invoke_arn" {
+  description = "Invoke ARN of the Lambda Function"
+  value       = aws_lambda_function.this.invoke_arn
+}

@@ -2,7 +2,7 @@ module "hello_world_lambda_ephemeral" {
   source = "../../modules/lambda"
 
   # Required
-  function_name             = "bearlyawake-ephemeral-pr-${var.ephemeral_id}-hello-world"
+  function_name             = "bearlyawake-ephemeral-${var.ephemeral_id}-hello-world"
   lambda_execution_role_arn = aws_iam_role.lambda_exec_hello_world.arn
 
   # Required for Zip package type 
