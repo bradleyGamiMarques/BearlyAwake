@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
       
-      - name: Enable Corepack (use Yarn 2+ from package.json)
+      - name: Enable Corepack
         run: corepack enable
       
       - name: Setup Node
@@ -37,8 +37,7 @@ jobs:
         with:
           node-version: 24
 
-      # Cache Yarn's dependency cache (Yarn 2+/Berry)
-      - name: Get yarn cache directory path
+      - name: Get yarn cache path
         id: yarn-cache-dir-path
         run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
 
@@ -71,17 +70,54 @@ jobs:
       - name: Build Web
         run: yarn build:web
 
-      - name: Upload web build artifacts
+      - name: Upload Web build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: web-build
           path: apps/web/out
 
+  # ──────
+  # Go-CI
+  # ──────
+  go-ci:
+    needs: web-ci
+    uses: ./.github/workflows/go-ci.yml
+
+  # ────────────────────────────────
+  # Build Lambda bootstrap (ephemeral)
+  # ────────────────────────────────
+  build-lambda-ephemeral:
+    name: Build Lambda bootstrap (ephemeral)
+    runs-on: ubuntu-latest
+    needs: [web-ci, go-ci]
+    env:
+      TF_WORKING_DIR: environments/ephemeral
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.25.3"
+          check-latest: false
+
+      - name: Build Lambda bootstrap binaries (linux/arm64)
+        uses: ./.github/actions/build-lambda-bootstrap
+        with:
+          terraform-root: ${{ env.TF_WORKING_DIR }}
+
+      - name: Upload Lambda dist artifacts (ephemeral)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambda-ephemeral-dist
+          path: ${{ env.TF_WORKING_DIR }}/dist
+
   # ─────────────────────────────────
   # Terraform plan global infra on PR
   # ─────────────────────────────────
   terraform-plan-global:
-    name: Run terraform plan in environments/global
+    name: Terraform Plan Global
     needs: web-ci
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-plan.yml
@@ -96,7 +132,7 @@ jobs:
   # Terraform plan dev infra on PR
   # ──────────────────────────────
   terraform-plan-dev:
-    name: Run terraform plan in environments/dev
+    name: Terraform Plan Dev 
     needs: [web-ci, terraform-plan-global]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-plan.yml
@@ -111,7 +147,7 @@ jobs:
   # Terraform apply global infra
   # ────────────────────────────
   terraform-apply-global:
-    name: Run terraform apply in environments/global
+    name: Terraform Apply Global
     needs: web-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/terraform-apply.yml
@@ -126,7 +162,7 @@ jobs:
   # Terraform apply dev infra
   # ─────────────────────────
   terraform-apply-dev:
-    name: Run terraform apply in environments/dev
+    name: Terraform Apply Dev 
     needs: [web-ci, terraform-apply-global]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/terraform-apply.yml
@@ -149,7 +185,7 @@ jobs:
       DEV_CF_ALIAS: dev.bearlyawake.io
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
       - name: Download web build artifacts
         uses: actions/download-artifact@v6
@@ -188,19 +224,34 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id ${{ steps.resolve-dev-cf.outputs.dev_distribution_id }} \
             --paths "/*"
+  
+  terraform-plan-ephemeral:
+    name: Terraform Plan Ephemeral
+    needs: [web-ci, terraform-plan-global, build-lambda-ephemeral]
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    uses: ./.github/workflows/terraform-plan.yml
+    with:
+      working-directory: environments/ephemeral
+      aws-region: us-east-1
+      env-name: Ephemeral
+      lambda-artifact-name: lambda-ephemeral-dist
+      ephemeral-id: pr-${{ github.event.pull_request.number }}
+    secrets:
+      terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
 
   # ────────────────────────
   # Ephemeral PR environment
   # ────────────────────────
   ephemeral-apply:
-    name: Apply ephemeral Terraform resources for PR
-    needs: [web-ci, terraform-plan-global, terraform-plan-dev]
+    name: Terraform Apply Ephemeral 
+    needs: [web-ci, terraform-plan-global, terraform-plan-ephemeral, build-lambda-ephemeral]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     uses: ./.github/workflows/terraform-ephemeral-apply.yml
     with:
       working-directory: environments/ephemeral
       aws-region: us-east-1
       pr-id: ${{ github.event.pull_request.number }}
+      lambda-artifact-name: lambda-ephemeral-dist
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
       tfstate-bucket-name: ${{ secrets.TFSTATE_BUCKET_NAME }}
@@ -209,7 +260,7 @@ jobs:
   # PR deploy using shared preview bucket / CloudFront
   # ──────────────────────────────────────────────────
   ephemeral-deploy:
-    name: Deploy PR preview static site
+    name: Terraform Deploy Ephemeral
     runs-on: ubuntu-latest
     needs: [web-ci, ephemeral-apply]
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
@@ -221,7 +272,7 @@ jobs:
       PREVIEW_CF_ALIAS: "*.preview.bearlyawake.io"
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
       - name: Download web build artifacts
         uses: actions/download-artifact@v6
@@ -307,7 +358,7 @@ jobs:
   # Ephemeral PR environment
   # ────────────────────────
   ephemeral-destroy:
-    name: Destroy ephemeral Terraform resources for PR
+    name: Terraform Destroy Ephemeral
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     uses: ./.github/workflows/terraform-ephemeral-destroy.yml
     with:
@@ -340,4 +391,3 @@ jobs:
         run: |
           echo "Cleaning up s3://${PREVIEW_BUCKET}/pr-${PR_ID}/"
           aws s3 rm "s3://${PREVIEW_BUCKET}/pr-${PR_ID}/" --recursive || true
-

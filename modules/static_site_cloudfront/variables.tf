@@ -1,12 +1,67 @@
-// File: modules/static_site_cloudfront/variables.tf
+variable "acm_certificate_arn" {
+  description = "ACM certificate ARN (must be in us-east-1 for CloudFront)"
+  type        = string
+}
 
-variable "project_name" {
-  description = "Project name, e.g. BearlyAwake"
+variable "api_enabled" {
+  description = "Whether to route /api/* through this distribution to an API Gateway origin"
+  type        = bool
+  default     = false
+}
+
+variable "api_execute_domain_name" {
+  description = <<DESC
+API Gateway execute-api domain name (no protocol), e.g.
+  abcd1234.execute-api.us-west-1.amazonaws.com
+  api_execute_domain_name -> required when api_enabled == true
+DESC
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.api_enabled == false || length(trimspace(var.api_execute_domain_name)) > 0
+    error_message = "When api_enabled is true, api_execute_domain_name must be set to a non-empty execute-api domain name, e.g. abcd1234.execute-api.us-west-1.amazonaws.com"
+  }
+}
+variable "api_path_pattern" {
+  description = "Path pattern for routing API requests to API Gateway through CloudFront."
+  type        = string
+  default     = "api/*"
+}
+
+variable "api_stage_name" {
+  description = "Stage name of the API Gateway REST API (e.g. api). Used as the origin_path"
+  type        = string
+  default     = "api"
+}
+
+variable "bucket_arn" {
+  description = "ARN of the S3 bucket backing the static site"
+  type        = string
+}
+
+variable "bucket_name" {
+  description = "Name of the S3 bucket backing the static site"
+  type        = string
+}
+
+variable "bucket_regional_domain_name" {
+  description = "Regional domain name of the S3 bucket (for CloudFront origin)"
   type        = string
 }
 
 variable "environment" {
-  description = "Environment name, e.g. dev, prod, ephemeral-pr-123"
+  description = "Environment name, e.g. dev, prod, pr-123"
+  type        = string
+}
+
+variable "price_class" {
+  description = "CloudFront price class"
+  type        = string
+  default     = "PriceClass_100"
+}
+
+variable "project_name" {
+  description = "Project name, e.g. BearlyAwake"
   type        = string
 }
 
@@ -18,31 +73,5 @@ variable "root_domain_name" {
 variable "subdomain" {
   description = "Subdomain for this site, e.g. dev, prod, pr-123"
   type        = string
-}
-
-variable "bucket_name" {
-  description = "Name of the S3 bucket backing the static site"
-  type        = string
-}
-
-variable "bucket_arn" {
-  description = "ARN of the S3 bucket backing the static site"
-  type        = string
-}
-
-variable "bucket_regional_domain_name" {
-  description = "Regional domain name of the S3 bucket (for CloudFront origin)"
-  type        = string
-}
-
-variable "acm_certificate_arn" {
-  description = "ACM certificate ARN (must be in us-east-1 for CloudFront)"
-  type        = string
-}
-
-variable "price_class" {
-  description = "CloudFront price class"
-  type        = string
-  default     = "PriceClass_100"
 }
 

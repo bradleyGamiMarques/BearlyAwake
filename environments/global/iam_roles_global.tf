@@ -1,42 +1,27 @@
-data "aws_iam_policy_document" "terraform_deploy_assume_role" {
-  statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-
-    principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-
-    # Allow this role to be assumed by:
-    # - any workflow run for PRs in this repo
-    # - any workflow run on the main branch in this repo
-    condition {
-      test     = "StringLike"
-      variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${local.github_org}/${local.github_repo}:pull_request",
-        "repo:${local.github_org}/${local.github_repo}:ref:refs/heads/main",
-      ]
-    }
+# IAM role used by API Gateway to write logs to CloudWatch 
+resource "aws_iam_role" "apigw_cloudwatch_logs" {
+  name               = "bearlyawake-apigw-cloudwatch-logs"
+  assume_role_policy = module.apigw_cloudwatch_assume_role_policy_document.json
+  tags = {
+    ManagedBy   = "terraform"
+    Environment = "global"
+    Purpose     = "apigw-cloudwatch-logs"
   }
 }
 
+# IAM role used by CI to deploy terraform infra changes
 resource "aws_iam_role" "terraform_deploy" {
-  name               = "TerraformDeployRole"
-  assume_role_policy = data.aws_iam_policy_document.terraform_deploy_assume_role.json
+  name               = "terraform-deploy-role"
+  assume_role_policy = module.assume_role_with_web_identity_policy_document.json
 
   tags = {
     ManagedBy = "terraform"
     Purpose   = "terraform-deploy"
   }
 }
-
+# **********************************************
+# Policy attachments for terraform-deploy-role *
+# **********************************************
 resource "aws_iam_role_policy_attachment" "terraform_power_user" {
   role       = aws_iam_role.terraform_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/PowerUserAccess"

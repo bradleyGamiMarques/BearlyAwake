@@ -14,13 +14,29 @@ resource "aws_cloudfront_distribution" "web_app" {
   comment             = "${var.project_name} ${var.environment} web app"
   default_root_object = "index.html"
 
-  # e.g. dev.bearlyawake.io, pr-123.bearlyawake.io
+  # e.g. dev.bearlyawake.io, pr-123.preview.bearlyawake.io
   aliases = local.aliases
 
   origin {
     domain_name              = var.bucket_regional_domain_name
     origin_id                = "s3-${var.environment}-web-app-origin"
     origin_access_control_id = aws_cloudfront_origin_access_control.web_app.id
+  }
+
+  # Optional API Gateway origin
+  dynamic "origin" {
+    for_each = var.api_enabled ? [1] : []
+    content {
+      domain_name = var.api_execute_domain_name
+      origin_id   = "api-gateway-origin"
+
+      custom_origin_config {
+        origin_protocol_policy = "https-only"
+        http_port              = 80
+        https_port             = 443
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
   }
 
   default_cache_behavior {
@@ -45,6 +61,41 @@ resource "aws_cloudfront_distribution" "web_app" {
       }
     }
   }
+  # /api/* behavior to send traffic to API Gateway
+  dynamic "ordered_cache_behavior" {
+    for_each = var.api_enabled ? [1] : []
+    content {
+      path_pattern     = "/api/*"
+      target_origin_id = "api-gateway-origin"
+
+      viewer_protocol_policy = "redirect-to-https"
+      compress               = true
+
+      allowed_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+      cached_methods  = ["GET", "HEAD", "OPTIONS"]
+
+      forwarded_values {
+        query_string = true
+
+        # Forward CORS-related headers
+        headers = [
+          "Origin",
+          "Access-Control-Request-Method",
+          "Access-Control-Request-Headers",
+          "Authorization",
+        ]
+
+        cookies {
+          forward = "none"
+        }
+      }
+
+      min_ttl     = 0
+      default_ttl = 0
+      max_ttl     = 0
+    }
+  }
+
 
   restrictions {
     geo_restriction {
