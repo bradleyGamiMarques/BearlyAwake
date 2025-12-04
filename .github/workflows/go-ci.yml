@@ -10,35 +10,17 @@ jobs:
     name: Run Go tests
     runs-on: ubuntu-latest
 
-    env:
-      GOCACHE: ${{ runner.temp }}/go-cache
-      GOMODCACHE: ${{ runner.temp }}/go-mod-cache
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Go
+      - name: Set up Go
         uses: actions/setup-go@v6
         with:
           go-version: "1.25.3"
-          check-latest: false
-      
-      - name: Cache go build and module files
-        id: go-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-
-      # Build all packages (host arch) as a sanity check
-      - name: Build Go code
-        run: |
-          go build ./...
+          
+      - name: Go build
+        run: go build ./...
 
       # Run tests with coverage
       - name: Run Go tests with coverage
