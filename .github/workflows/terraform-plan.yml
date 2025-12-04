@@ -12,6 +12,9 @@ on:
       env-name:
         required: true
         type: string
+      lambda-artifact-name:
+        required: false
+        type: string
     secrets:
       terraform-role-arn:
         required: true
@@ -28,6 +31,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Download Lambda artifacts (optional)
+        if: ${{ inputs.lambda-artifact-name != '' }}
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ inputs.lambda-artifact-name }}
+          # Put dist/ under the Terraform working directory so filebase64sha256 works
+          path: ${{ inputs.working-directory }}/dist
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
