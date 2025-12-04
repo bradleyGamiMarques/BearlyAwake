@@ -1,9 +1,9 @@
 resource "aws_s3_bucket" "web_app_ephemeral" {
-  bucket        = "bearlyawake-webapp-preview-${var.aws_region}"
+  bucket        = "bearlyawake-webapp-ephemeral-${var.aws_region}"
   force_destroy = true
 
   tags = {
-    Name        = "${var.project_name}-preview-web-app"
+    Name        = "${var.project_name}-ephemeral-web-app"
     Environment = "preview"
     Ephemeral   = "false"
     ManagedBy   = "terraform"

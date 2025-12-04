@@ -352,6 +352,7 @@ jobs:
                 repo: context.repo.repo,
                 body,
               });
+            }
 
   # ────────────────────────
   # Ephemeral PR environment
