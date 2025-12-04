@@ -9,6 +9,12 @@ variable "log_retention_in_days" {
   default     = 7
 }
 
+variable "region" {
+  description = "AWS Region to deploy the API Gateway into"
+  type        = string
+  default     = us-east-1
+}
+
 variable "routes" {
   description = <<DESC
 Map of route definitions for this API.
