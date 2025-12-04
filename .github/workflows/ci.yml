@@ -92,8 +92,6 @@ jobs:
     needs: [web-ci, go-ci]
     env:
       TF_WORKING_DIR: environments/ephemeral
-      GOCACHE: ${{ runner.temp }}/go-cache
-      GOMODCACHE: ${{ runner.temp }}/go-mod-cache
     steps:
       - name: Checkout
         uses: actions/checkout@v6
