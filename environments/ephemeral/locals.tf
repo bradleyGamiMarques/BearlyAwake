@@ -11,7 +11,7 @@ locals {
       methods = {
         GET = {
           integration_type     = "LAMBDA_PROXY"
-          lambda_invoke_arn    = module.hello_world_lambda_ephemeral
+          lambda_invoke_arn    = module.hello_world_lambda_ephemeral.arn
           lambda_function_name = module.hello_world_lambda_ephemeral.function_name
         }
       }
