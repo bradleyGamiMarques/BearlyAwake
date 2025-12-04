@@ -12,6 +12,9 @@ on:
       pr-id:
         required: true
         type: string
+      lambda-artifact-name:
+        required: false
+        type: string
     secrets:
       terraform-role-arn:
         required: true
@@ -34,28 +37,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      # Reuse the Lambda artifacts built in the build-lambda-ephemeral job
+      - name: Download Lambda artifacts (ephemeral)
+        if: ${{ inputs.lambda-artifact-name != '' }}
+        uses: actions/download-artifact@v6
         with:
-          go-version: "1.25.3"
-          check-latest: false
-
-      - name: Cache go build and module files
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-
-      - name: Build Lambda bootstrap binaries (linux/arm64)
-        uses: ./.github/actions/build-lambda-bootstrap
-        with:
-          terraform-root: ${{ env.TF_WORKING_DIR }}
+          name: ${{ inputs.lambda-artifact-name }}
+          # Put dist/ under the Terraform working directory so filebase64sha256 works
+          path: ${{ env.TF_WORKING_DIR }}/dist
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
@@ -85,4 +76,3 @@ jobs:
             -input=false \
             -auto-approve \
             -var="ephemeral_id=pr-${PR_ID}"
-
