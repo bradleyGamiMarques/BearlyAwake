@@ -98,6 +98,7 @@ variable "runtime" {
 variable "source_code_hash" {
   description = "Base64-encoded SHA256 hash of the package file. Used to trigger updates when the source code changes (optional)"
   type        = string
+  default     = null
 }
 
 variable "tags" {

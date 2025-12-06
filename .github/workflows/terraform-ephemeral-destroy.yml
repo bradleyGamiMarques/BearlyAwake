@@ -63,5 +63,5 @@ jobs:
             -no-color \
             -input=false \
             -auto-approve \
-            -var="ephemeral_id=pr-${PR_ID}" || echo "Nothing to destroy"
+            -var="ephemeral_id=pr-${PR_ID}"
 
