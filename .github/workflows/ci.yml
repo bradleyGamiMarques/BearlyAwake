@@ -249,7 +249,7 @@ jobs:
     with:
       working-directory: environments/ephemeral
       aws-region: us-east-1
-      ephemeral-id: ${{ github.event.pull_request.number }}
+      ephemeral-id: pr-${{ github.event.pull_request.number }}
       lambda-artifact-name: lambda-ephemeral-dist
     secrets:
       terraform-role-arn: ${{ secrets.TERRAFORM_DEPLOY_ROLE }}
