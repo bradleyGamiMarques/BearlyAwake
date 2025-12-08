@@ -9,6 +9,28 @@ resource "aws_iam_role" "apigw_cloudwatch_logs" {
   }
 }
 
+# IAM role used by CI to deploy the dev web app
+resource "aws_iam_role" "web_deploy_dev" {
+  name               = "bearlyawake-web-deploy-dev"
+  assume_role_policy = module.assume_role_with_web_identity_policy_document.json
+  tags = {
+    ManagedBy   = "terraform"
+    Environment = "global"
+    Purpose     = "Deploy web assets to dev"
+  }
+}
+
+# IAM role used by CI to deploy per PR preview web apps 
+resource "aws_iam_role" "web_deploy_ephemeral" {
+  name               = "bearlyawake-web-deploy-ephemeral"
+  assume_role_policy = module.assume_role_with_web_identity_policy_document.json
+  tags = {
+    ManagedBy   = "terraform"
+    Environment = "global"
+    Purpose     = "Deploy web assets to ephemeral"
+  }
+}
+
 # IAM role used by CI to deploy terraform infra changes
 resource "aws_iam_role" "terraform_deploy" {
   name               = "terraform-deploy-role"

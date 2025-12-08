@@ -1,13 +1,13 @@
-resource "aws_cloudfront_function" "preview_prefix" {
-  count = var.subdomain == "preview" ? 1 : 0
-
-  name    = "${var.project_name}-${var.environment}-preview-prefix"
-  runtime = "cloudfront-js-1.0"
-  comment = "Rewrite URIs for PR preview subdomains to /pr-<id>/..."
-  publish = true
-
-  code = file("${path.module}/cloudfront_router_preview.js")
-}
+# resource "aws_cloudfront_function" "ephemeral_prefix" {
+#   count = var.subdomain == "preview" ? 1 : 0
+#
+#   name    = "${var.project_name}-${var.environment}-prefix"
+#   runtime = "cloudfront-js-1.0"
+#   comment = "Rewrite URIs for PR preview subdomains to /pr-<id>/..."
+#   publish = true
+#
+#   code = file("${path.module}/cloudfront_router_preview.js")
+# }
 
 resource "aws_cloudfront_distribution" "web_app" {
   enabled             = true
@@ -20,7 +20,7 @@ resource "aws_cloudfront_distribution" "web_app" {
   origin {
     domain_name              = var.bucket_regional_domain_name
     origin_id                = "s3-${var.environment}-web-app-origin"
-    origin_access_control_id = aws_cloudfront_origin_access_control.web_app.id
+    origin_access_control_id = local.origin_access_control_id
   }
 
   # Optional API Gateway origin
@@ -53,19 +53,12 @@ resource "aws_cloudfront_distribution" "web_app" {
         forward = "none"
       }
     }
-    dynamic "function_association" {
-      for_each = var.subdomain == "preview" ? [1] : []
-      content {
-        event_type   = "viewer-request"
-        function_arn = aws_cloudfront_function.preview_prefix[0].arn
-      }
-    }
   }
   # /api/* behavior to send traffic to API Gateway
   dynamic "ordered_cache_behavior" {
     for_each = var.api_enabled ? [1] : []
     content {
-      path_pattern     = "/api/*"
+      path_pattern     = var.api_path_pattern
       target_origin_id = "api-gateway-origin"
 
       viewer_protocol_policy = "redirect-to-https"
@@ -93,6 +86,7 @@ resource "aws_cloudfront_distribution" "web_app" {
       min_ttl     = 0
       default_ttl = 0
       max_ttl     = 0
+
     }
   }
 
@@ -114,30 +108,39 @@ resource "aws_cloudfront_distribution" "web_app" {
   tags = {
     Name        = "${var.project_name}-${var.environment}-cloudfront"
     Environment = var.environment
+    ManagedBy   = "terraform"
   }
 }
 
 # Allow ONLY this CloudFront distribution to read objects from the bucket
+module "web_app_bucket_policy_document" {
+  source = "../iam_policy_document"
+
+  statements = [
+    {
+      effect    = "Allow"
+      actions   = ["s3:GetObject"]
+      resources = ["${var.bucket_arn}/*"]
+
+      principals = [
+        {
+          type        = "Service"
+          identifiers = ["cloudfront.amazonaws.com"]
+        }
+      ]
+
+      conditions = [
+        {
+          test     = "StringEquals"
+          variable = "AWS:SourceArn"
+          values   = [aws_cloudfront_distribution.web_app.arn]
+        }
+      ]
+    }
+  ]
+}
+
 resource "aws_s3_bucket_policy" "web_app" {
   bucket = var.bucket_name
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "AllowCloudFrontRead"
-        Effect = "Allow"
-        Principal = {
-          Service = "cloudfront.amazonaws.com"
-        }
-        Action   = ["s3:GetObject"]
-        Resource = "${var.bucket_arn}/*"
-        Condition = {
-          StringEquals = {
-            "AWS:SourceArn" = aws_cloudfront_distribution.web_app.arn
-          }
-        }
-      }
-    ]
-  })
+  policy = module.web_app_bucket_policy_document.json
 }

@@ -9,7 +9,7 @@ on:
       aws-region:
         required: true
         type: string
-      pr-id:
+      ephemeral-id:
         required: true
         type: string
       lambda-artifact-name:
@@ -23,7 +23,7 @@ on:
 
 jobs:
   apply:
-    name: Terraform Apply (ephemeral PR ${{ inputs.pr-id }})
+    name: Terraform Apply (ephemeral PR ${{ inputs.ephemeral-id }})
     runs-on: ubuntu-latest
 
     permissions:
@@ -33,7 +33,7 @@ jobs:
     env:
       AWS_REGION: ${{ inputs.aws-region }}
       TF_WORKING_DIR: ${{ inputs.working-directory }}
-      PR_ID: ${{ inputs.pr-id }}
+      EPHEMERAL_ID: ${{ inputs.ephemeral-id }}
 
     steps:
       - name: Checkout
@@ -57,7 +57,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3.1.2
         with:
-          terraform_version: "1.13.5"
+          terraform_version: "1.14.1"
 
       - name: Terraform Init (ephemeral backend)
         working-directory: ${{ env.TF_WORKING_DIR }}
@@ -65,7 +65,7 @@ jobs:
           terraform init \
             -input=false \
             -backend-config="bucket=${{ secrets.tfstate-bucket-name }}" \
-            -backend-config="key=ephemeral/pr-${PR_ID}/terraform.tfstate" \
+            -backend-config="key=ephemeral/${EPHEMERAL_ID}/terraform.tfstate" \
             -backend-config="region=us-east-1"
 
       - name: Terraform Apply (ephemeral env)
@@ -75,4 +75,4 @@ jobs:
             -no-color \
             -input=false \
             -auto-approve \
-            -var="ephemeral_id=pr-${PR_ID}"
+            -var="ephemeral_id=${EPHEMERAL_ID}"

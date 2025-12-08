@@ -3,5 +3,9 @@ module "static_site_api_gateway_ephemeral" {
 
   api_gateway_name = local.api_gateway_name
   region           = "us-west-1"
-  tags             = local.tags
+  tags = {
+    Environment = local.environment
+    ManagedBy   = "terraform"
+    Purpose     = "API Gateway for ephemeral environment ${var.ephemeral_id}"
+  }
 }

@@ -15,8 +15,6 @@ on:
     secrets:
       terraform-role-arn:
         required: true
-      dev_cloudfront_distribution_id:
-        required: false
       acm_certificate_arn:
         required: false
 
@@ -42,7 +40,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3.1.2
         with:
-          terraform_version: '1.13.5'
+          terraform_version: '1.14.1'
 
       - name: Terraform Init
         working-directory: ${{ inputs.working-directory }}

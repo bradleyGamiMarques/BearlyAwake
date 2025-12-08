@@ -1,4 +1,4 @@
-module "web_deploy_dev_s3_policy_document" {
+module "web_deploy_dev_policy_document" {
   source = "../../modules/iam_policy_document"
 
   statements = [
@@ -73,13 +73,8 @@ module "web_deploy_dev_assume_role_policy_document" {
   ]
 }
 
-
-resource "aws_iam_policy" "web_deploy_dev" {
-  name   = "bearlyawake-web-deploy-dev"
-  policy = module.web_deploy_dev_s3_policy_document.json
-}
-
-resource "aws_iam_role_policy_attachment" "web_deploy_dev_attach" {
-  role       = aws_iam_role.web_deploy_dev.name
-  policy_arn = aws_iam_policy.web_deploy_dev.arn
+resource "aws_iam_role_policy" "web_deploy_dev" {
+  name   = "bearlyawake-web-deploy-dev-policy"
+  role   = data.aws_iam_role.web_deploy_dev.name
+  policy = module.web_deploy_dev_policy_document.json
 }

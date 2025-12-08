@@ -25,13 +25,12 @@ DESC
 variable "api_path_pattern" {
   description = "Path pattern for routing API requests to API Gateway through CloudFront."
   type        = string
-  default     = "api/*"
-}
+  default     = "/api/*"
 
-variable "api_stage_name" {
-  description = "Stage name of the API Gateway REST API (e.g. api). Used as the origin_path"
-  type        = string
-  default     = "api"
+  validation {
+    condition     = length(var.api_path_pattern) > 0 && substr(var.api_path_pattern, 0, 1) == "/"
+    error_message = "api_path_pattern must start with '/'. Example: '/api/*'."
+  }
 }
 
 variable "bucket_arn" {
@@ -49,6 +48,12 @@ variable "bucket_regional_domain_name" {
   type        = string
 }
 
+variable "create_origin_access_control" {
+  description = "Whether this module should create a CloudFront Origin Access Control"
+  type        = bool
+  default     = true
+}
+
 variable "environment" {
   description = "Environment name, e.g. dev, prod, pr-123"
   type        = string
@@ -58,6 +63,16 @@ variable "price_class" {
   description = "CloudFront price class"
   type        = string
   default     = "PriceClass_100"
+}
+
+variable "origin_access_control_id" {
+  description = "ID of an existing CloudFront Origin Access Control to reuse when create_origin_access_control is false"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.create_origin_access_control || length(trimspace(var.origin_access_control_id)) > 0
+    error_message = "origin_access_control_id must be set when create_origin_access_control is false"
+  }
 }
 
 variable "project_name" {
