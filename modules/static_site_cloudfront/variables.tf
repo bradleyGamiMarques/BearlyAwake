@@ -3,12 +3,6 @@ variable "acm_certificate_arn" {
   type        = string
 }
 
-variable "api_cloudfront_function_arn" {
-  description = "Optional CloudFront ARN to associate with /api viewer requests"
-  type        = string
-  default     = ""
-}
-
 variable "api_enabled" {
   description = "Whether to route /api/* through this distribution to an API Gateway origin"
   type        = bool

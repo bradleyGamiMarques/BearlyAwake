@@ -87,14 +87,6 @@ resource "aws_cloudfront_distribution" "web_app" {
       default_ttl = 0
       max_ttl     = 0
 
-      # Optional CloudFront Function for /api routing (viewer-request)
-      dynamic "function_association" {
-        for_each = var.aws_cloudfront_function_arn != "" ? [1] : []
-        content {
-          event_type   = "viewer-request"
-          function_arn = var.aws_cloudfront_function_arn
-        }
-      }
     }
   }
 

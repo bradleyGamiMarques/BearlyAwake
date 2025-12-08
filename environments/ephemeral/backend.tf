@@ -12,7 +12,7 @@
 terraform {
   backend "s3" {
     bucket = "bearlyawake-tfstate-us-east-1"
-    key    = "ephemeral/placeholder/terraform.tfstate" # Never used
+    key    = "ephemeral/terraform.tfstate" # Never used
     region = "us-east-1"
   }
 }
