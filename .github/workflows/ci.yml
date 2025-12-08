@@ -265,7 +265,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     env:
       EPHEMERAL_ID: pr-${{ github.event.pull_request.number }}
-      PREVIEW_BUCKET: bearlyawake-web-app-pr-${{ github.event.pull_request.number }}-us-east-1
+      PREVIEW_BUCKET: bearlyawake-web-app-ephemeral-pr-${{ github.event.pull_request.number }}-us-east-1
       PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}.preview.bearlyawake.io/
       PREVIEW_CF_ALIAS: pr-${{ github.event.pull_request.number }}.preview.bearlyawake.io
 
