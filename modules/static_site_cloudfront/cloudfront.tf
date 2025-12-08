@@ -58,7 +58,7 @@ resource "aws_cloudfront_distribution" "web_app" {
   dynamic "ordered_cache_behavior" {
     for_each = var.api_enabled ? [1] : []
     content {
-      path_pattern     = "local.api_path_pattern_normalized"
+      path_pattern     = var.api_path_pattern
       target_origin_id = "api-gateway-origin"
 
       viewer_protocol_policy = "redirect-to-https"
@@ -108,6 +108,7 @@ resource "aws_cloudfront_distribution" "web_app" {
   tags = {
     Name        = "${var.project_name}-${var.environment}-cloudfront"
     Environment = var.environment
+    ManagedBy   = "terraform"
   }
 }
 

@@ -5,7 +5,7 @@ resource "aws_s3_bucket" "web_app_ephemeral" {
   tags = {
     Name        = local.bucket_name_ephemeral
     Environment = "preview"
-    Ephemeral   = "false"
+    Ephemeral   = "true"
     ManagedBy   = "terraform"
   }
 }

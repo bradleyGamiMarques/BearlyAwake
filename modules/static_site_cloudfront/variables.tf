@@ -25,13 +25,12 @@ DESC
 variable "api_path_pattern" {
   description = "Path pattern for routing API requests to API Gateway through CloudFront."
   type        = string
-  default     = "api/*"
-}
+  default     = "/api/*"
 
-variable "api_stage_name" {
-  description = "Stage name of the API Gateway REST API (e.g. api). Used as the origin_path"
-  type        = string
-  default     = "api"
+  validation {
+    condition     = length(var.api_path_pattern) > 0 && substr(var.api_path_pattern, 0, 1) == "/"
+    error_message = "api_path_pattern must start with '/'. Example: '/api/*'."
+  }
 }
 
 variable "bucket_arn" {

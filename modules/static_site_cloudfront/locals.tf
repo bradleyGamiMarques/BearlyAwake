@@ -3,9 +3,6 @@ locals {
   # One alias per environment or per-pr ephemeral
   aliases = [local.fqdn] # Base FQDN:
 
-  # Ensure the API path pattern always starts with "/"
-  api_path_pattern_normalized = substr(var.api_path_pattern, 0, 1) == "/" ? var.api_path_pattern : "/${var.api_path_pattern}"
-
   # Base FQDN:
   # - subdomain == ""      -> bearlyawake.io
   # - subdomain == "dev"   -> dev.bearlyawake.io

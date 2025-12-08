@@ -24,4 +24,10 @@ module "hello_world_lambda_ephemeral" {
       ALLOWED_ORIGIN = "https://${var.ephemeral_id}.preview.bearlyawake.io"
     }
   }
+  tags = {
+    ManagedBy   = "terraform"
+    Environment = local.environment
+    Ephemeral   = "true"
+    Name        = hello_world_lambda_ephemeral.function_name
+  }
 }

@@ -4,12 +4,6 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
-variable "dev_environment" {
-  description = "Environment label for dev"
-  type        = string
-  default     = "dev"
-}
-
 variable "project_name" {
   description = "Project name for tagging global resources."
   type        = string

@@ -19,5 +19,4 @@ module "static_site_ephemeral" {
 
   api_enabled             = true
   api_execute_domain_name = module.static_site_api_gateway_ephemeral.api_execute_domain_name
-  api_path_pattern        = "api/*"
 }

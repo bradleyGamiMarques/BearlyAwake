@@ -37,7 +37,8 @@ resource "aws_lambda_function" "this" {
       target_arn = dead_letter_config.value.target_arn
     }
   }
-
+  # Tags
+  tags = var.tags
   # Timeout
   timeout = var.timeout
 }

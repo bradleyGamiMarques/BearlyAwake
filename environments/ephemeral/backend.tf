@@ -10,6 +10,7 @@
 
 # By following this policy we reduce the risk of HTTP 409 errors.
 terraform {
+  required_version = "~> 1.14.1"
   backend "s3" {
     bucket = "bearlyawake-tfstate-us-east-1"
     key    = "ephemeral/terraform.tfstate" # Never used
