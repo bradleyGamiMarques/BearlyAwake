@@ -57,7 +57,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3.1.2
         with:
-          terraform_version: "1.13.5"
+          terraform_version: "1.14.1"
 
       - name: Terraform Init (ephemeral backend)
         working-directory: ${{ env.TF_WORKING_DIR }}
