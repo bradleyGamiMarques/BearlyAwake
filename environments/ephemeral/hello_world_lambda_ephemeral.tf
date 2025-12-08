@@ -28,6 +28,6 @@ module "hello_world_lambda_ephemeral" {
     ManagedBy   = "terraform"
     Environment = local.environment
     Ephemeral   = "true"
-    Name        = hello_world_lambda_ephemeral.function_name
+    Name        = "bearlyawake-ephemeral-${var.ephemeral_id}-hello-world"
   }
 }
