@@ -3,6 +3,12 @@ variable "acm_certificate_arn" {
   type        = string
 }
 
+variable "api_cloudfront_function_arn" {
+  description = "Optional CloudFront ARN to associate with /api viewer requests"
+  type        = string
+  default     = ""
+}
+
 variable "api_enabled" {
   description = "Whether to route /api/* through this distribution to an API Gateway origin"
   type        = bool
@@ -49,6 +55,12 @@ variable "bucket_regional_domain_name" {
   type        = string
 }
 
+variable "create_origin_access_control" {
+  description = "Whether this module should create a CloudFront Origin Access Control"
+  type        = bool
+  default     = true
+}
+
 variable "environment" {
   description = "Environment name, e.g. dev, prod, pr-123"
   type        = string
@@ -58,6 +70,16 @@ variable "price_class" {
   description = "CloudFront price class"
   type        = string
   default     = "PriceClass_100"
+}
+
+variable "origin_access_control_id" {
+  description = "ID of an existing CloudFront Origin Access Control to reuse when create_origin_access_control is false"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.create_origin_access_control || length(trimspace(var.origin_access_control_id)) > 0
+    error_message = "origin_access_control_id must be set when create_origin_access_control is false"
+  }
 }
 
 variable "project_name" {

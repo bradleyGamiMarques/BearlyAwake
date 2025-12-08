@@ -86,3 +86,45 @@ module "assume_role_with_web_identity_policy_document" {
   ]
 }
 
+module "web_deploy_ephemeral_policy_document" {
+  source = "../../modules/iam_policy_document"
+
+  statements = [
+    {
+      effect = "Allow"
+      actions = [
+        "s3:ListBucket",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+      ]
+      resources = [
+        "arn:aws:s3:::bearlyawake-web-app-ephemeral-*",
+        "arn:aws:s3:::bearlyawake-web-app-ephemeral-*/*",
+      ]
+    },
+    {
+      effect = "Allow"
+      actions = [
+        "cloudfront:CreateInvalidation",
+      ]
+      resources = [
+        "arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/*",
+      ]
+    },
+    {
+      effect = "Allow"
+      actions = [
+        "cloudfront:ListDistributions",
+      ]
+
+      resources = ["*"]
+    },
+  ]
+}
+
+resource "aws_iam_role_policy" "web_deploy_ephemeral" {
+  name   = "bearlyawake-web-deploy-ephemeral-policy"
+  role   = aws_iam_role.web_deploy_ephemeral.name
+  policy = module.web_deploy_ephemeral_policy_document.json
+}

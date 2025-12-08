@@ -17,6 +17,11 @@ output "aws_iam_openid_connect_provider_github_arn" {
   description = "ARN of the openid connect provider"
 }
 
+output "ephemeral_web_app_oac_id" {
+  description = "ID of the shared OAC for ephemeral preview distributions"
+  value       = aws_cloudfront_origin_access_control.ephemeral_web_app.id
+}
+
 output "hosted_zone_id" {
   description = "Route 53 hosted zone ID for the root domain."
   value       = data.aws_route53_zone.primary.zone_id
