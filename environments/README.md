@@ -32,6 +32,8 @@ Changes to the front-end will be made under the /apps/web directory
 
 React components live in the /apps/web/components directory and follow the pattern `[a-z]+(?:-[a-z]+)*\.component\.tsx`
 
+### Back-End
+Changes to the back-end are done via the /cmd directory. Define the Go code for AWS lambda functions here.
 ## Required tools
 
 - AWS CLI
