@@ -11,7 +11,7 @@
 
 ## 🔥✍🏾 Authors
 
-### Bradley Andrew Marques
+- Bradley Andrew Marques
 
 ## 🏛️ Project Architecture
 ```mermaid
