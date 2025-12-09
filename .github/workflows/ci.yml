@@ -21,6 +21,12 @@ permissions:
 env:
   AWS_REGION: us-east-1
 
+concurrency:
+  # Group by workflow + logical branch/PR head so pushes to the same branch/PR
+  # cancel any in-progress runs for that same group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web-ci:
     name: Web (lint & build)
