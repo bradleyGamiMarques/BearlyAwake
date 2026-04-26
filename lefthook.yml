@@ -9,11 +9,16 @@ colors:
 
 pre-commit:
   jobs:
-    - name: terraform fmt
+    - name: terraform-fmt
       run: scripts/hooks/terraform-fmt.sh
     
     - name: tflint
       run: scripts/hooks/tflint.sh
+
+    - name: lint-web
+      glob:
+        - "apps/web/**/*.{js,jsx,ts,tsx}"
+      run: yarn workspace web lint
 
 commit-msg:
   jobs:

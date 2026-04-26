@@ -1,6 +1,7 @@
 import stylistic from '@stylistic/eslint-plugin';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import importX from 'eslint-plugin-import-x';
 import unusedImports from 'eslint-plugin-unused-imports';
 import { defineConfig, globalIgnores } from 'eslint/config';
@@ -16,9 +17,19 @@ const eslintConfig = defineConfig([
       '@stylistic': stylistic,
       'import-x': importX,
       'unused-imports': unusedImports,
+      'better-tailwindcss': betterTailwindcss,
+    },
+
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'app/globals.css',
+      },
     },
 
     rules: {
+      // Tailwind
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
       // Require semicolons
       '@stylistic/semi': ['error', 'always'],
       'no-unused-vars': 'off',
