@@ -10,7 +10,6 @@ resource "aws_acm_certificate" "site_cert" {
   subject_alternative_names = [
     "*.${var.root_domain_name}",         # *.bearlyawake.io
     "*.preview.${var.root_domain_name}", # *.preview.bearlyawake.io
-    "support.${var.root_domain_name}",   # support.bearlyawake.io
   ]
 
   validation_method = "DNS"
