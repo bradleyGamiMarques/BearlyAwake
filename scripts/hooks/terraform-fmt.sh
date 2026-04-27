@@ -48,7 +48,7 @@ while IFS= read -r path; do
 done < <(git diff --cached --name-only --diff-filter=ACM || true)
 
 if [ -z "$staged_tf_files" ]; then
-  echo "No staged Terraform files in configured directories. Skipping terraform fmt."
+  echo "No staged Terraform files in configured directories. Skipping terraform fmt.✅"
   exit 0
 fi
 

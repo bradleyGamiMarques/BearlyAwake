@@ -6,6 +6,7 @@
     "apps/*"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "dev:web": "yarn workspace web dev",
     "build:web": "yarn workspace web build",
     "lint:web": "yarn workspace web lint"
@@ -17,6 +18,7 @@
     "@types/node": "^24",
     "baseline-browser-mapping": "^2.10.21",
     "prettier": "^3.8.3",
+    "prettier-plugin-tailwindcss": "^0.7.3",
     "typescript": "^6.0.3"
   }
 }

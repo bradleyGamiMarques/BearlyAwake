@@ -46,7 +46,7 @@ while IFS= read -r path; do
 done < <(git diff --cached --name-only --diff-filter=ACM || true)
 
 if [ "$has_staged_tf_files" = false ]; then
-  echo "No staged Terraform files in configured directories. Skipping tflint.😅"
+  echo "No staged Terraform files in configured directories. Skipping tflint.✅"
   exit 0
 fi
 

@@ -1,9 +1,5 @@
-import HeroHeader from '@/components/hero-header.component';
+import Login from '@/components/login.component';
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen justify-center">
-      <HeroHeader />
-    </div>
-  );
+  return <Login />;
 }
