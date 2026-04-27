@@ -3,6 +3,11 @@ import localFont from 'next/font/local';
 
 import './globals.css';
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+
 const reckless = localFont({
   src: [
     {
@@ -30,7 +35,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${reckless.className} antialiased`}>{children}</body>
+      <body className={`${reckless.className} margin-0 h-full antialiased`}>
+        <header className="bg-background pb-8">
+          <h1 className="text-foreground absolute top-8 left-10 z-10 text-5xl font-semibold">
+            BearlyAwake
+          </h1>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
