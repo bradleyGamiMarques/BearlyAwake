@@ -35,9 +35,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${reckless.className} margin-0 h-full antialiased`}>
-        <header className="bg-background pb-8">
-          <h1 className="text-foreground absolute top-8 left-10 z-10 text-5xl font-semibold">
+      <body className={`${reckless.className} m-0 min-h-full antialiased`}>
+        <header className="bg-background hidden min-h-20 items-center px-6 lg:flex">
+          <h1 className="text-foreground text-5xl font-semibold">
             BearlyAwake
           </h1>
         </header>

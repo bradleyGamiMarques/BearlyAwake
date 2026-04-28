@@ -1,6 +1,6 @@
 const LoginHeader = () => {
   return (
-    <header className="col-start-2 row-start-2 px-8 pb-4">
+    <header className="hidden lg:col-start-2 lg:row-start-2 lg:block lg:px-8 lg:pb-4">
       <div className="max-w-md">
         <h1 className="text-4xl font-bold tracking-tight whitespace-nowrap">
           Your community is out there
@@ -12,4 +12,5 @@ const LoginHeader = () => {
     </header>
   );
 };
+
 export default LoginHeader;
