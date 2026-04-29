@@ -41,3 +41,6 @@ prettier.config.mts
 # Environment Secrets
 .env
 .env*.local
+
+# Scripts
+*.sh
