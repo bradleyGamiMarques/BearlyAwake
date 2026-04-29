@@ -9,6 +9,13 @@ SERVICE_PATH="./apps/web"
 DOCKERFILE_PATH="${SERVICE_PATH}/Dockerfile"
 
 echo "👤 Using AWS Profile: ${AWS_PROFILE}"
+echo "🌎 Using AWS Region: ${AWS_REGION}"
+
+if [[ ! -f "${DOCKERFILE_PATH}" ]]; then
+  echo "❌ Dockerfile not found at: ${DOCKERFILE_PATH}"
+  exit 1
+fi
+
 echo "🔑 Checking SSO session..."
 
 if ! AWS_ACCOUNT_ID=$(aws sts get-caller-identity --profile "${AWS_PROFILE}" --query 'Account' --output text); then
@@ -17,28 +24,47 @@ if ! AWS_ACCOUNT_ID=$(aws sts get-caller-identity --profile "${AWS_PROFILE}" --q
 fi
 
 REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+REPOSITORY_URI="${REGISTRY}/${IMAGE_NAME}"
+
 GIT_SHA=$(git rev-parse --short HEAD)
 TIMESTAMP=$(date +%Y%m%d%H%M%S)
-FULL_IMAGE_PATH="${REGISTRY}/${IMAGE_NAME}:${GIT_SHA}-${TIMESTAMP}"
-LATEST_IMAGE_PATH="${REGISTRY}/${IMAGE_NAME}:latest"
+VERSION_TAG="${GIT_SHA}-${TIMESTAMP}"
 
-echo "🚀 Starting production build for: ${FULL_IMAGE_PATH}"
+VERSION_IMAGE="${REPOSITORY_URI}:${VERSION_TAG}"
+LATEST_IMAGE="${REPOSITORY_URI}:latest"
 
+echo "🏷️ Version tag: ${VERSION_TAG}"
+echo "📦 Repository: ${REPOSITORY_URI}"
+
+echo "🚀 Starting production build for: ${VERSION_IMAGE}"
+
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "⚠️ Warning: working tree has uncommitted changes."
+  echo "The image tag will use committed HEAD only: ${GIT_SHA}"
+fi
+
+echo "🔐 Logging in to ECR..."
 # Authenticate Docker with ECR
 aws ecr get-login-password --region "${AWS_REGION}" --profile "${AWS_PROFILE}" | \
   docker login --username AWS --password-stdin "${REGISTRY}"
 
-docker build \
-  --platform linux/amd64 \
-  -f "${DOCKERFILE_PATH}" \
-  -t "${FULL_IMAGE_PATH}" \
-  -t "${LATEST_IMAGE_PATH}" \
+if ! docker buildx inspect bearlyawake-builder >/dev/null 2>&1; then
+  docker buildx create \
+    --name bearlyawake-builder \
+    --driver docker-container \
+    --use >/dev/null
+else
+  docker buildx use bearlyawake-builder
+fi
+
+docker buildx build \
+  --platform linux/amd64, linux/arm64 \
+  --file "${DOCKERFILE_PATH}" \
+  --tag "${VERSION_IMAGE}" \
+  --tag "${LATEST_IMAGE}" \
+  --provenance=false \
+  --sbom=false \
+  --push \
   .
-
-# Push both tags
-echo "📦 Pushing images to ECR..."
-docker push "${FULL_IMAGE_PATH}"
-docker push "${LATEST_IMAGE_PATH}"
-
+ 
 echo "✅ Successfully pushed to ECR!"
-
