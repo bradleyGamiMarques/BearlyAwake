@@ -2,7 +2,7 @@ import SignInButton from './sign-in-button.component';
 
 const LoginPanel = () => {
   return (
-    <div className="bg-panel-primary flex w-full max-w-md flex-col gap-5 rounded-2xl p-8 shadow-xl ring-1 ring-white/10">
+    <div className="bg-panel-primary flex h-full w-full max-w-md flex-col gap-5 rounded-2xl p-8 shadow-xl ring-1 ring-white/10">
       <div className="space-y-2">
         <h3 className="text-2xl font-bold tracking-tight">
           Sign in or create an account
