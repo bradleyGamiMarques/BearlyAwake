@@ -7,6 +7,7 @@ AWS_PROFILE="${1:-${AWS_PROFILE:-default}}"
 IMAGE_NAME="bearlyawake-web"
 SERVICE_PATH="./apps/web"
 DOCKERFILE_PATH="${SERVICE_PATH}/Dockerfile"
+PLATFORMS="linux/amd64,linux/arm64"
 
 echo "👤 Using AWS Profile: ${AWS_PROFILE}"
 echo "🌎 Using AWS Region: ${AWS_REGION}"
@@ -58,7 +59,7 @@ else
 fi
 
 docker buildx build \
-  --platform linux/amd64, linux/arm64 \
+  --platform "${PLATFORMS}" \
   --file "${DOCKERFILE_PATH}" \
   --tag "${VERSION_IMAGE}" \
   --tag "${LATEST_IMAGE}" \
