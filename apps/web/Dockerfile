@@ -4,7 +4,7 @@
 FROM node:25.9.0-trixie-slim AS base
 
 # Enable Corepack 
-RUN corepack enable
+RUN npm install -g corepack@latest --force && corepack enable
 WORKDIR /app
 
 # 2. Dependencies stage: Install app dependencies
@@ -26,7 +26,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN yarn workspace web build
 
 # 4. Runner stage
-from base as runner
+FROM base as runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -34,7 +34,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/apps/web/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 
 USER nextjs
