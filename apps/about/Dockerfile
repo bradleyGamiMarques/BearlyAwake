@@ -12,14 +12,16 @@ FROM base AS deps
 # Copy configuration and lockfiles
 COPY .yarn ./.yarn
 COPY .yarnrc.yml package.json yarn.lock ./
+COPY apps/about/package.json ./apps/about/package.json
 COPY apps/web/package.json ./apps/web/package.json
+
 # Use --immutable for strict, reproducible builds
 RUN yarn install --immutable
 
 # 3. Build stage: Copy source and compile
 FROM base AS builder
 
-ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
+ARG NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 
