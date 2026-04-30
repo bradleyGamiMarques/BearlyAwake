@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { appUrl } from '@/lib/env';
 
 import AboutHeaderMenuItem from './about-header-menu-item.component';
 
@@ -14,7 +15,7 @@ const AboutHeader = () => {
   return (
     <header className="block">
       <nav
-        className="bg-foreground-primary absolute top-0 h-20 w-full border-b-0 p-0"
+        className="bg-background absolute top-0 h-20 w-full border-b-0 p-0"
         aria-label="Primary Navigation"
         role="navigation"
       >
@@ -29,7 +30,7 @@ const AboutHeader = () => {
               />
             </ul>
             <div className="flex items-center py-4">
-              <AboutHeaderMenuItem label="Sign in" />
+              <AboutHeaderMenuItem label="Sign in" href={appUrl} />
             </div>
           </nav>
         </div>
