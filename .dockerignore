@@ -1,0 +1,46 @@
+# .dockerignore
+
+# macOS / System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# Dependencies & Build Artifacts
+node_modules
+**/node_modules
+
+# Ignore local Next.js builds
+.next
+**/out
+**/.next
+
+# Ignore Yarn Berry cache
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Developer Tooling
+.git
+.gitignore
+.dockerignore
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.tflint.hcl
+README.md
+commitlint.config.mjs
+lefthook.yml
+prettier.config.mts
+
+# Environment Secrets
+.env
+.env*.local
+
+# Scripts
+*.sh
