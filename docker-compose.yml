@@ -1,0 +1,20 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      ports:
+        - '3000:3000'
+      environment:
+        NODE_ENV: production
+
+  about:
+    build:
+      context: .
+      dockerfile: apps/about/Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
+    ports:
+      - '3001:80'
+    depends_on:
+      - web
