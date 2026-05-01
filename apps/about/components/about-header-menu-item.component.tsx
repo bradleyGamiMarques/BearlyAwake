@@ -19,7 +19,7 @@ const AboutHeaderMenuItem = ({
   children,
   onClick,
 }: AboutHeaderMenuItemProps) => {
-  const labelClassName = `text-foreground-primary-header-text relative pr-4 text-[0.9375rem] font-bold ${
+  const labelClassName = `text-foreground-primary relative pr-4 text-[0.9375rem] font-bold ${
     isExpandable
       ? `after:absolute after:top-[45%] after:right-[5%] after:block after:h-[5px] after:w-[8px] after:bg-[url('/chevron-down.svg')] after:bg-[length:8px_5px] after:bg-[position-y:50%] after:translate-y-px after:bg-no-repeat after:content-[""] after:transition-[transform] after:duration-100 after:ease-[cubic-bezier(.165,.84,.44,1)] ${
           isOpen ? 'after:rotate-180' : 'after:rotate-0'

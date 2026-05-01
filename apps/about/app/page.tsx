@@ -1,3 +1,9 @@
+import AboutBillboard from '@/components/about-billboard.component';
+
 export default function Home() {
-  return <div></div>;
+  return (
+    <main className="flex flex-1">
+      <AboutBillboard />
+    </main>
+  );
 }
