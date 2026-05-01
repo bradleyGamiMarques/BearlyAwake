@@ -12,6 +12,7 @@ FROM base AS deps
 # Copy configuration and lockfiles
 COPY .yarn ./.yarn
 COPY .yarnrc.yml package.json yarn.lock ./
+COPY apps/about/package.json ./apps/about/package.json
 COPY apps/web/package.json ./apps/web/package.json
 # Use --immutable for strict, reproducible builds
 RUN yarn install --immutable
