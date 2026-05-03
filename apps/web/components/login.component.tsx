@@ -5,7 +5,7 @@ import LoginPanel from './login-panel.component';
 
 const Login = () => {
   return (
-    <div className="bg-background grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[1fr_minmax(420px,48vw)] lg:grid-rows-[1fr_auto_auto_1fr]">
+    <div className="grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[1fr_minmax(420px,48vw)] lg:grid-rows-[1fr_auto_auto_1fr]">
       <LoginHeader />
 
       <section
