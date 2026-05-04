@@ -5,11 +5,13 @@ import BackButton from './back-button.component';
 type AuthCreateAccountViewProps = {
   onBack: () => void;
   onSignIn: () => void;
+  onSubmit: (email: string) => void;
 };
 
 const AuthCreateAccountView = ({
   onBack,
   onSignIn,
+  onSubmit,
 }: AuthCreateAccountViewProps) => {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
@@ -26,6 +28,8 @@ const AuthCreateAccountView = ({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          onSubmit(String(formData.get('email') ?? ''));
         }}
       >
         <AuthPanelTextInput

@@ -5,20 +5,32 @@ import { AnimatePresence } from 'motion/react';
 import type { Variants } from 'motion/react';
 import * as m from 'motion/react-m';
 
+import AuthConfirmSignupView from './auth-confirm-signup-view.component';
 import AuthCreateAccountView from './auth-create-account-view.component';
+import AuthForgotPasswordView from './auth-forgot-password-view.component';
 import AuthLandingView from './auth-landing-view.component';
+import AuthResetPasswordView from './auth-reset-password-view.component';
 import AuthSignInView from './auth-sign-in-view.component';
 
-type AuthPanelView = 'landing' | 'sign-in' | 'sign-up' | 'confirm';
+type AuthPanelView =
+  | 'landing'
+  | 'sign-in'
+  | 'sign-up'
+  | 'confirm-signup'
+  | 'forgot-password'
+  | 'reset-password';
 
 // Depth in the auth flow, used to derive slide direction: navigating to a
 // higher depth slides forward, lower slides backward. sign-in and sign-up
-// share depth 1 because they're siblings.
+// share depth 1 because they're siblings; confirm-signup and forgot-password
+// share depth 2 as forward steps from those.
 const VIEW_DEPTH: Record<AuthPanelView, number> = {
   landing: 0,
   'sign-in': 1,
   'sign-up': 1,
-  confirm: 2,
+  'confirm-signup': 2,
+  'forgot-password': 2,
+  'reset-password': 3,
 };
 
 // Exit timing is 0.1 seconds faster than entrance timing. Older content gets
@@ -44,6 +56,7 @@ const viewVariants: Variants = {
 const AuthPanel = () => {
   const [view, setView] = useState<AuthPanelView>('landing');
   const [direction, setDirection] = useState(0);
+  const [pendingEmail, setPendingEmail] = useState('');
 
   const navigate = (next: AuthPanelView) => {
     const nextDepth = VIEW_DEPTH[next];
@@ -75,13 +88,46 @@ const AuthPanel = () => {
           ) : null}
 
           {view === 'sign-in' ? (
-            <AuthSignInView onBack={() => navigate('landing')} />
+            <AuthSignInView
+              onBack={() => navigate('landing')}
+              onForgotPassword={() => navigate('forgot-password')}
+            />
           ) : null}
 
           {view === 'sign-up' ? (
             <AuthCreateAccountView
               onBack={() => navigate('landing')}
               onSignIn={() => navigate('sign-in')}
+              onSubmit={(email) => {
+                setPendingEmail(email);
+                navigate('confirm-signup');
+              }}
+            />
+          ) : null}
+
+          {view === 'confirm-signup' ? (
+            <AuthConfirmSignupView
+              email={pendingEmail}
+              onBack={() => navigate('sign-up')}
+              onConfirm={() => navigate('sign-in')}
+            />
+          ) : null}
+
+          {view === 'forgot-password' ? (
+            <AuthForgotPasswordView
+              onBack={() => navigate('sign-in')}
+              onRequestCode={(email) => {
+                setPendingEmail(email);
+                navigate('reset-password');
+              }}
+            />
+          ) : null}
+
+          {view === 'reset-password' ? (
+            <AuthResetPasswordView
+              email={pendingEmail}
+              onBack={() => navigate('forgot-password')}
+              onResetPassword={() => navigate('sign-in')}
             />
           ) : null}
         </m.div>
