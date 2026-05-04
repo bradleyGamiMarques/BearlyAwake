@@ -4,11 +4,13 @@ import BackButton from './back-button.component';
 
 type AuthSignInViewProps = {
   onBack: () => void;
+  onCreateAccount: () => void;
   onForgotPassword: () => void;
 };
 
 const AuthSignInView = ({
   onBack,
+  onCreateAccount,
   onForgotPassword,
 }: AuthSignInViewProps) => {
   return (
@@ -47,6 +49,23 @@ const AuthSignInView = ({
           Forgot password?
         </AuthActionButton>
       </form>
+
+      <div className="text-foreground-secondary flex items-center gap-3 text-xs">
+        <div className="h-px flex-1 bg-white/15" />
+        <span>or</span>
+        <div className="h-px flex-1 bg-white/15" />
+      </div>
+
+      <p className="text-center text-sm">
+        Don&apos;t have an account?{' '}
+        <button
+          type="button"
+          onClick={onCreateAccount}
+          className="rounded font-semibold underline underline-offset-2 hover:cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+        >
+          Create account
+        </button>
+      </p>
     </div>
   );
 };

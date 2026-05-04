@@ -6,12 +6,14 @@ type AuthConfirmSignupViewProps = {
   email: string;
   onBack: () => void;
   onConfirm: () => void;
+  onResendCode: () => void;
 };
 
 const AuthConfirmSignupView = ({
   email,
   onBack,
   onConfirm,
+  onResendCode,
 }: AuthConfirmSignupViewProps) => {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
@@ -37,7 +39,7 @@ const AuthConfirmSignupView = ({
         <AuthActionButton type="submit" variant="primary" className="mt-2">
           Verify account
         </AuthActionButton>
-        <AuthActionButton>Resend code</AuthActionButton>
+        <AuthActionButton onClick={onResendCode}>Resend code</AuthActionButton>
       </form>
     </div>
   );

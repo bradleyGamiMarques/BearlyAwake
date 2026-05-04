@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import type { Variants } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -57,6 +57,25 @@ const AuthPanel = () => {
   const [view, setView] = useState<AuthPanelView>('landing');
   const [direction, setDirection] = useState(0);
   const [pendingEmail, setPendingEmail] = useState('');
+  const [contentHeight, setContentHeight] = useState<number | 'auto'>('auto');
+  const observerRef = useRef<ResizeObserver | null>(null);
+
+  // Ref callback re-fires when AnimatePresence swaps the keyed child, so the
+  // observer always tracks the currently mounted view.
+  const measureRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!node) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const blockSize =
+        entry.borderBoxSize?.[0]?.blockSize ?? node.offsetHeight;
+      setContentHeight(blockSize);
+    });
+    observer.observe(node);
+    observerRef.current = observer;
+  }, []);
 
   const navigate = (next: AuthPanelView) => {
     const nextDepth = VIEW_DEPTH[next];
@@ -68,17 +87,23 @@ const AuthPanel = () => {
   };
 
   return (
-    <div className="bg-panel-primary flex h-full min-h-[470px] w-full max-w-md flex-col rounded-2xl pt-4 pr-8 pb-8 pl-8 shadow-xl ring-1 ring-white/10">
+    <m.div
+      className="bg-panel-primary w-full max-w-md overflow-hidden rounded-2xl shadow-xl ring-1 ring-white/10"
+      animate={{ height: contentHeight }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      initial={false}
+    >
       {/* initial=false skips the entrance animation on page load. mode="wait" runs exit fully before enter starts. */}
       <AnimatePresence mode="wait" custom={direction} initial={false}>
         <m.div
           key={view}
+          ref={measureRef}
           custom={direction}
           variants={viewVariants}
           initial="enter"
           animate="center"
           exit="exit"
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-5 pt-4 pr-8 pb-8 pl-8"
         >
           {view === 'landing' ? (
             <AuthLandingView
@@ -90,6 +115,7 @@ const AuthPanel = () => {
           {view === 'sign-in' ? (
             <AuthSignInView
               onBack={() => navigate('landing')}
+              onCreateAccount={() => navigate('sign-up')}
               onForgotPassword={() => navigate('forgot-password')}
             />
           ) : null}
@@ -110,6 +136,7 @@ const AuthPanel = () => {
               email={pendingEmail}
               onBack={() => navigate('sign-up')}
               onConfirm={() => navigate('sign-in')}
+              onResendCode={() => {}}
             />
           ) : null}
 
@@ -132,7 +159,7 @@ const AuthPanel = () => {
           ) : null}
         </m.div>
       </AnimatePresence>
-    </div>
+    </m.div>
   );
 };
 
