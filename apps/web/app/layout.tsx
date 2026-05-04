@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import localFont from 'next/font/local';
 import { Lato, Roboto } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import './globals.css';
 
@@ -53,11 +53,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${lato.variable} ${roboto.variable}`}>
       <body className={`${reckless.className} m-0 min-h-full antialiased`}>
-        <header className="bg-background hidden min-h-20 items-center px-6 lg:flex">
-          <h1 className="text-foreground text-5xl font-semibold">
-            BearlyAwake
-          </h1>
-        </header>
         {children}
       </body>
     </html>

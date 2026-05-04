@@ -5,11 +5,11 @@ import { LazyMotion } from 'motion/react';
 
 const loadFeatures = () => import('@/app/features').then((res) => res.default);
 
-type LoginMotionProviderProps = {
+type MotionProviderProps = {
   children: ReactNode;
 };
 
-const LoginMotionProvider = ({ children }: LoginMotionProviderProps) => {
+const MotionProvider = ({ children }: MotionProviderProps) => {
   return (
     <LazyMotion strict features={loadFeatures}>
       {children}
@@ -17,4 +17,4 @@ const LoginMotionProvider = ({ children }: LoginMotionProviderProps) => {
   );
 };
 
-export default LoginMotionProvider;
+export default MotionProvider;
