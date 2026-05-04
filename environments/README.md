@@ -3,37 +3,25 @@
 ## Understanding Environments
 
 ### Local 
-Use this environment for local development. Clone the repository and modify code here.
+Use this environment for local development.
 
-### Ephemeral
-Open a pull request into the main branch will trigger CI to automatically create an ephemeral environment for that PR. 
+Clone the repository and modify code on your local machine. Build the apps in the apps folder with `docker compose build`. Start containers for the apps in the apps folder with `docker compose up`.
 
-CI will deploy a short-lived preview of the web app and post the environment URL as a GitHub pull request comment in the form https://pr-<id>.preview.bearlyawake.io, so reviewers can access and test the changes. 
+Treat the locally checked-out source code as the source of truth: the changes on your machine are the changes included in the Docker-built image.
 
-CI will automatically destroy terraform resources in AWS when the pull request is merged or closed.
+### Sandbox
+Use the Sandbox environment to explore, build proofs of concept, discover required permissions, and experiment with infrastructure in AWS.
 
-⚠️ **Important!** 
+### Pre-production
+Use the Pre-production environment as the stable version of code before deploying to production.
 
-Do not expect changes made in environments/ephemeral to apply to higher environments (dev, prod). 
-
-After validating changes in ephemeral, update the corresponding Terraform files under environments/* for the higher environments.
-
-### Dev
-Use this environment as a pre-production environment for the web app. Code here should be the latest stable version and is what is currently in the main branch.
-
-Access this environment via https://dev.bearlyawake.io
+**TODO:** CI/CD will deploy a ephemeral stack of your PR changes into this environment and provide a link in the pull request so that the team can view your changes.
 
 ### Global
-Use this environment to deploy terraform resources that are truly global e.g. GitHub OIDC provider, api_gateway_account, route53 records.
-
-## Getting started
-### Front-End 
-Changes to the front-end will be made under the /apps/web directory
-
-React components live in the /apps/web/components directory and follow the pattern `[a-z]+(?:-[a-z]+)*\.component\.tsx`
+Use this environment to deploy Terraform resources that are truly global, such as the GitHub OIDC provider, API Gateway account settings, and shared Route 53 records.
 
 ### Back-End
-Changes to the back-end are done via the /cmd directory. Define the Go code for AWS lambda functions here.
+Changes to the back-end are done via the /cmd directory. Define the Go code for AWS lambda functions and other compute here.
 ## Required tools
 
 - AWS CLI
@@ -41,3 +29,7 @@ Changes to the back-end are done via the /cmd directory. Define the Go code for 
 - Terraform
 - tflint
 - yarn
+- lefthook
+- commitlint
+- Go
+- TypeScript

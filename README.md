@@ -17,6 +17,7 @@
 
 1. Clone the repository to your development machine.
 2. Install Docker Desktop for your development machine.
-3. Configure your AWS credentials
-4. Run `docker-compose build` && `docker-compose up` to test the app locally.
+3. Review [apps/README.md](apps/README.md) for information about the web apps.
+4. Review [environments/README.md](environments/README.md) for information about the environments in AWS.
+5. Configure your AWS credentials.
 
