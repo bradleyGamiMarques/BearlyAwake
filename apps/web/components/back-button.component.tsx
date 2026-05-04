@@ -13,7 +13,7 @@ const BackButton = ({
   return (
     <button
       type={type}
-      className={`text-foreground text-md inline-flex w-fit shrink items-center gap-2 rounded-full px-3 py-2 font-semibold ring-white/40 transition hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none ${className}`}
+      className={`text-foreground text-md inline-flex w-fit shrink items-center gap-2 rounded-full px-3 py-2 font-semibold ring-white/40 transition hover:cursor-pointer hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none ${className}`}
       {...buttonProps}
     >
       <span
