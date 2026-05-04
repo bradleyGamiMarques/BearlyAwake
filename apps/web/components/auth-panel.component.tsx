@@ -103,7 +103,7 @@ const AuthPanel = () => {
           initial="enter"
           animate="center"
           exit="exit"
-          className="flex flex-col gap-5 pt-4 pr-8 pb-8 pl-8"
+          className="flex flex-col gap-5 px-8 py-8"
         >
           {view === 'landing' ? (
             <AuthLandingView
