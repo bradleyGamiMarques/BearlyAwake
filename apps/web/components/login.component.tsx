@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
+import AuthPanel from './auth-panel.component';
 import LoginHeader from './login-header.component';
-import LoginPanel from './login-panel.component';
 
 const Login = () => {
   return (
@@ -32,7 +32,7 @@ const Login = () => {
             </p>
           </div>
 
-          <LoginPanel />
+          <AuthPanel />
         </div>
       </section>
     </div>
