@@ -1,6 +1,6 @@
 import AuthActionButton from './auth-action-button.component';
+import AuthPanelTextInput from './auth-panel-text-input.component';
 import BackButton from './back-button.component';
-import TextInput from './text-input.component';
 
 type AuthCreateAccountViewProps = {
   onBack: () => void;
@@ -28,14 +28,14 @@ const AuthCreateAccountView = ({
           event.preventDefault();
         }}
       >
-        <TextInput
+        <AuthPanelTextInput
           label="Email"
           name="email"
           type="email"
           autoComplete="email"
           required
         />
-        <TextInput
+        <AuthPanelTextInput
           label="Password"
           name="password"
           type="password"

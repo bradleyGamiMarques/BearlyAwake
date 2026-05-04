@@ -1,6 +1,6 @@
 import AuthActionButton from './auth-action-button.component';
+import AuthPanelTextInput from './auth-panel-text-input.component';
 import BackButton from './back-button.component';
-import TextInput from './text-input.component';
 
 type AuthSignInViewProps = {
   onBack: () => void;
@@ -22,14 +22,14 @@ const AuthSignInView = ({ onBack }: AuthSignInViewProps) => {
           event.preventDefault();
         }}
       >
-        <TextInput
-          label="Username"
-          name="username"
-          type="text"
-          autoComplete="username"
+        <AuthPanelTextInput
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
           required
         />
-        <TextInput
+        <AuthPanelTextInput
           label="Password"
           name="password"
           type="password"
