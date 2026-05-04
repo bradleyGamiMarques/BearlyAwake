@@ -5,8 +5,9 @@ import { AnimatePresence } from 'motion/react';
 import type { Variants } from 'motion/react';
 import * as m from 'motion/react-m';
 
+import AuthCreateAccountView from './auth-create-account-view.component';
 import AuthLandingView from './auth-landing-view.component';
-import SignInView from './sign-in-view.component';
+import AuthSignInView from './auth-sign-in-view.component';
 
 type AuthPanelView = 'landing' | 'sign-in' | 'sign-up' | 'confirm';
 
@@ -67,8 +68,13 @@ const AuthPanel = () => {
               onSignUp={() => navigate('sign-up')}
             />
           ) : null}
+
           {view === 'sign-in' ? (
-            <SignInView onBack={() => navigate('landing')} />
+            <AuthSignInView onBack={() => navigate('landing')} />
+          ) : null}
+
+          {view === 'sign-up' ? (
+            <AuthCreateAccountView onBack={() => navigate('landing')} />
           ) : null}
         </m.div>
       </AnimatePresence>

@@ -2,11 +2,11 @@ import AuthActionButton from './auth-action-button.component';
 import BackButton from './back-button.component';
 import TextInput from './text-input.component';
 
-type SignInViewProps = {
+type AuthSignInViewProps = {
   onBack: () => void;
 };
 
-const SignInView = ({ onBack }: SignInViewProps) => {
+const AuthSignInView = ({ onBack }: AuthSignInViewProps) => {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <BackButton className="-ml-3" onClick={onBack} />
@@ -45,4 +45,4 @@ const SignInView = ({ onBack }: SignInViewProps) => {
   );
 };
 
-export default SignInView;
+export default AuthSignInView;
