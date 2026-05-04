@@ -16,6 +16,7 @@
   --color-panel-primary: var(--panel-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-input: var(--font-lato), var(--font-roboto), Helvetica, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {

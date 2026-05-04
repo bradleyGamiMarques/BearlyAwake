@@ -49,7 +49,7 @@ const AuthPanel = () => {
   };
 
   return (
-    <div className="bg-panel-primary flex h-full min-h-[432px] w-full max-w-md flex-col rounded-2xl pt-4 pr-8 pb-8 pl-8 shadow-xl ring-1 ring-white/10">
+    <div className="bg-panel-primary flex h-full min-h-[450px] w-full max-w-md flex-col rounded-2xl pt-4 pr-8 pb-8 pl-8 shadow-xl ring-1 ring-white/10">
       {/* initial=false skips the entrance animation on page load. mode="wait" runs exit fully before enter starts. */}
       <AnimatePresence mode="wait" custom={direction} initial={false}>
         <m.div

@@ -40,7 +40,9 @@ const AuthLandingView = ({ onSignIn, onSignUp }: AuthLandingViewProps) => {
         <div className="h-px flex-1 bg-white/15" />
       </div>
       <div className="flex flex-col gap-3">
-        <AuthActionButton onClick={onSignIn}>Sign in</AuthActionButton>
+        <AuthActionButton variant="primary" onClick={onSignIn}>
+          Sign in
+        </AuthActionButton>
         <AuthActionButton onClick={onSignUp}>
           Create an account
         </AuthActionButton>
