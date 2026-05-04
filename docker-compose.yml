@@ -11,6 +11,7 @@ services:
     tmpfs:
       - /tmp
       - /app/.next
+      - /app/apps/web/.next/cache
 
   about:
     build:
