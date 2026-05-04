@@ -39,3 +39,5 @@ crash.*.log
 # Exclude all .tfvars files
 *.tfvars
 *.tfvars.json
+# next-agents-md
+.next-docs/
