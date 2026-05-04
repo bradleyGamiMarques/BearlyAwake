@@ -1,28 +1,24 @@
 'use client';
 
-import { useContext } from 'react';
 import type { Variants } from 'motion/react';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
 
 import AuthPanel from './auth-panel.component';
 import LoginHeader from './login-header.component';
-import { FirstVisitContext } from './login-motion-provider.component';
 
 const fadeVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { duration: 0.679, ease: 'easeOut' },
+    transition: { duration: 0.877, ease: 'easeOut' },
   },
 };
 
 const Login = () => {
-  const isFirstVisit = useContext(FirstVisitContext);
-
   return (
     <m.div
-      initial={isFirstVisit ? 'hidden' : false}
+      initial="hidden"
       animate="visible"
       variants={fadeVariants}
       className="grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[1fr_minmax(420px,48vw)] lg:grid-rows-[1fr_auto_auto_1fr]"
