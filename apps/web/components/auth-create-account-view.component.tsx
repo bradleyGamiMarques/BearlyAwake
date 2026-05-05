@@ -1,11 +1,17 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 
 import { type AuthActionResult, signUpAction } from '@/lib/auth-actions';
+import {
+  type AuthPasswordRuleChecks,
+  allAuthPasswordRuleChecksPassed,
+  evaluateAuthPasswordRuleChecks,
+} from '@/lib/auth-password-policy';
 
 import AuthActionButton from './auth-action-button.component';
 import AuthPanelTextInput from './auth-panel-text-input.component';
+import AuthPasswordRequirements from './auth-password-requirements.component';
 import BackButton from './back-button.component';
 
 type AuthCreateAccountViewProps = {
@@ -22,6 +28,12 @@ const AuthCreateAccountView = ({
   onSubmit,
 }: AuthCreateAccountViewProps) => {
   const [state, formAction, isPending] = useActionState(signUpAction, initialState);
+
+  // Track only the per-rule pass/fail booleans, never the password itself —
+  // the password value stays in the DOM input and goes straight from the
+  // form's FormData to the Server Action without being copied into React state.
+  const [passwordRuleChecks, setPasswordRuleChecks] = useState<AuthPasswordRuleChecks>({});
+  const passwordReady = allAuthPasswordRuleChecksPassed(passwordRuleChecks);
 
   // Bridge to the auth-panel: on successful sign-up, hand the email up so
   // the panel can navigate to confirm-signup with the email prefilled.
@@ -61,11 +73,15 @@ const AuthCreateAccountView = ({
           type="password"
           autoComplete="new-password"
           required
+          onChange={(event) =>
+            setPasswordRuleChecks(evaluateAuthPasswordRuleChecks(event.target.value))
+          }
         />
+        <AuthPasswordRequirements checks={passwordRuleChecks} />
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isPending}
+          disabled={isPending || !passwordReady}
           className="mt-2"
         >
           {isPending ? 'Creating account…' : 'Create account'}

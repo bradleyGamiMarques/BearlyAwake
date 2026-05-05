@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
 )
@@ -51,6 +52,20 @@ func mapCognitoError(err error) apiError {
 	case errors.As(err, &limitExceeded), errors.As(err, &tooManyRequests):
 		return apiError{Code: "RATE_LIMITED", Message: "Too many attempts. Wait a moment and try again.", Status: 429}
 	case errors.As(err, &invalidParam):
+		// Cognito returns InvalidParameterException (not InvalidPasswordException)
+		// for some password-policy violations like "password too short". The raw
+		// message is already user-facing — surface it under INVALID_PASSWORD so
+		// the UI can route it to the password field. Strip the policy prefix so
+		// the user sees just "Password not long enough" instead of the noisy
+		// "Password did not conform with policy: Password not long enough".
+		var msg string
+		if invalidParam.Message != nil {
+			msg = *invalidParam.Message
+		}
+		if strings.Contains(msg, "Password") {
+			clean := strings.TrimPrefix(msg, "Password did not conform with policy: ")
+			return apiError{Code: "INVALID_PASSWORD", Message: clean, Status: 400}
+		}
 		return apiError{Code: "INVALID_PARAMETER", Message: "One or more values are invalid.", Status: 400}
 	}
 
