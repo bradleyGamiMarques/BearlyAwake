@@ -20,6 +20,11 @@ pre-commit:
         - "apps/web/**/*.{js,jsx,ts,tsx}"
       run: yarn workspace web lint
 
+    - name: lint-about
+      glob:
+        - "apps/web/**/*.{js,jsx,ts,tsx}"
+      run: yarn workspace web lint
+
 commit-msg:
   jobs:
     - name: commitlint
