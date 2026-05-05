@@ -25,6 +25,11 @@ pre-commit:
         - "apps/web/**/*.{js,jsx,ts,tsx}"
       run: yarn workspace web lint
 
+pre-push:
+  jobs:
+    - name: terraform-validate
+      run: scripts/hooks/terraform-validate.sh
+
 commit-msg:
   jobs:
     - name: commitlint
