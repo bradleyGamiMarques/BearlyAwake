@@ -187,10 +187,12 @@ export const resetPasswordAction = async (
   }
 };
 
-// Sign-out is invoked from a button/form without useActionState — it has
-// no error path the user can do anything about, so we always clear cookies
-// and redirect, even if the server-side revoke call fails.
-export const signOutAction = async (): Promise<void> => {
+// Sign-out is invoked from a <form action={signOutAction}> without
+// useActionState — it has no error path the user can do anything about,
+// so we always clear cookies and redirect, even if the server-side revoke
+// call fails. The unused FormData arg is needed because React's form
+// action signature is (formData: FormData) => Promise<void>.
+export const signOutAction = async (_formData?: FormData): Promise<void> => {
   const refreshToken = await getRefreshToken();
 
   if (refreshToken) {
