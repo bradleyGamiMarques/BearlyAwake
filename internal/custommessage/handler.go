@@ -1,3 +1,7 @@
+// Package custommessage implements Cognito's Custom Message Lambda trigger.
+// It renders branded HTML email content for sign-up, resend confirmation,
+// forgot-password, and MFA challenge messages before Cognito sends them
+// through SES.
 package custommessage
 
 import (
