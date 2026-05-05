@@ -1,3 +1,94 @@
+# JSON Schemas for each route's request body. API Gateway validates
+# incoming bodies against these before invoking Lambda — defense-in-depth
+# on top of WAF and free 400s for fuzz/malformed traffic.
+# additionalProperties=false rejects unknown fields. Schemas are draft-04
+# (the version API Gateway supports).
+#
+# Length and pattern constraints are sourced from Cognito itself, not from
+# the Go structs in internal/auth/models.go (those are bare strings):
+#
+#   email   minLength=5, maxLength=256 — matches the string_attribute_constraints
+#                                         block on the email schema in cognito.tf
+#   password minLength=8                — matches password_policy.minimum_length in cognito.tf
+#   password maxLength=256              — AWS Cognito documented service limit
+#   code    pattern=^[0-9]{6}$          — Cognito's CONFIRM_WITH_CODE always issues
+#                                         a 6-digit numeric code; not configurable
+#   refresh_token maxLength=4096        — defensive body-size guard, not a Cognito
+#                                         limit. Real refresh tokens are ~600-800
+#                                         chars; 4096 is generous headroom while
+#                                         catching obviously absurd payloads.
+#                                         No minLength because there's no documented
+#                                         floor and a wrong token will fail at Cognito.
+#
+# WARNING: when changing the password policy or email attribute constraints
+# in cognito.tf, update the matching bounds below in the same commit, or
+# API Gateway will reject requests Cognito would have accepted (or vice versa).
+locals {
+  auth_request_schemas = {
+    "sign-up" = {
+      title    = "SignUpRequest"
+      required = ["email", "password"]
+      properties = {
+        email    = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+        password = { type = "string", minLength = 8, maxLength = 256 }
+      }
+    }
+    "confirm-sign-up" = {
+      title    = "ConfirmSignUpRequest"
+      required = ["email", "code"]
+      properties = {
+        email = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+        code  = { type = "string", pattern = "^[0-9]{6}$" }
+      }
+    }
+    "resend-confirmation" = {
+      title    = "ResendConfirmationRequest"
+      required = ["email"]
+      properties = {
+        email = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+      }
+    }
+    "sign-in" = {
+      title    = "SignInRequest"
+      required = ["email", "password"]
+      properties = {
+        email    = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+        password = { type = "string", minLength = 8, maxLength = 256 }
+      }
+    }
+    "forgot-password" = {
+      title    = "ForgotPasswordRequest"
+      required = ["email"]
+      properties = {
+        email = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+      }
+    }
+    "reset-password" = {
+      title    = "ResetPasswordRequest"
+      required = ["email", "code", "new_password"]
+      properties = {
+        email        = { type = "string", format = "email", minLength = 5, maxLength = 256 }
+        code         = { type = "string", pattern = "^[0-9]{6}$" }
+        new_password = { type = "string", minLength = 8, maxLength = 256 }
+      }
+    }
+    "refresh" = {
+      title    = "RefreshRequest"
+      required = ["refresh_token"]
+      properties = {
+        refresh_token = { type = "string", maxLength = 4096 }
+      }
+    }
+    "sign-out" = {
+      title    = "SignOutRequest"
+      required = ["refresh_token"]
+      properties = {
+        refresh_token = { type = "string", maxLength = 4096 }
+      }
+    }
+  }
+}
+
 resource "aws_api_gateway_rest_api" "auth" {
   name        = "${local.name_prefix}-auth"
   description = "BearlyAwake auth HTTP API (sign-up, sign-in, password recovery, refresh, sign-out)."
@@ -28,8 +119,36 @@ resource "aws_api_gateway_resource" "auth_route" {
   path_part   = each.key
 }
 
+# Single body validator covers every method. Body-only — we don't put
+# anything in headers or query parameters that needs schema validation.
+resource "aws_api_gateway_request_validator" "body" {
+  name                        = "${local.name_prefix}-auth-body"
+  rest_api_id                 = aws_api_gateway_rest_api.auth.id
+  validate_request_body       = true
+  validate_request_parameters = false
+}
+
+# One model per route, keyed by the same path part as auth_routes so each
+# method can reference its sibling model via aws_api_gateway_model.auth_request[each.key].
+resource "aws_api_gateway_model" "auth_request" {
+  for_each     = local.auth_request_schemas
+  rest_api_id  = aws_api_gateway_rest_api.auth.id
+  name         = each.value.title
+  content_type = "application/json"
+  schema = jsonencode({
+    "$schema"            = "http://json-schema.org/draft-04/schema#"
+    title                = each.value.title
+    type                 = "object"
+    additionalProperties = false
+    required             = each.value.required
+    properties           = each.value.properties
+  })
+}
+
 # All routes are POST and unauthenticated (the auth flow is what produces
-# tokens; the routes themselves can't require them).
+# tokens; the routes themselves can't require them). The request validator
+# rejects malformed bodies before the Lambda is ever invoked — see the
+# auth_request_schemas locals at the top of this file.
 resource "aws_api_gateway_method" "auth_route_post" {
   for_each       = local.auth_routes
   rest_api_id    = aws_api_gateway_rest_api.auth.id
@@ -37,6 +156,11 @@ resource "aws_api_gateway_method" "auth_route_post" {
   http_method    = "POST"
   authorization  = "NONE"
   operation_name = each.value
+
+  request_validator_id = aws_api_gateway_request_validator.body.id
+  request_models = {
+    "application/json" = aws_api_gateway_model.auth_request[each.key].name
+  }
 }
 
 # AWS_PROXY integration sends the full event to the Lambda and uses the
@@ -75,6 +199,8 @@ resource "aws_api_gateway_deployment" "auth" {
       [for r in aws_api_gateway_resource.auth_route : r.id],
       [for m in aws_api_gateway_method.auth_route_post : m.id],
       [for i in aws_api_gateway_integration.auth_route_lambda : i.id],
+      aws_api_gateway_request_validator.body.id,
+      local.auth_request_schemas,
     ]))
   }
 
