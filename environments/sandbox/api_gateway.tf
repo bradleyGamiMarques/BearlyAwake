@@ -1,0 +1,145 @@
+resource "aws_api_gateway_rest_api" "auth" {
+  name        = "${local.name_prefix}-auth"
+  description = "BearlyAwake auth HTTP API (sign-up, sign-in, password recovery, refresh, sign-out)."
+
+  # Require that clients invoke the api using the custom domain name
+  disable_execute_api_endpoint = true
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  tags = local.common_tags
+}
+
+# Intermediate /auth resource. Leaf resources hang off this one.
+resource "aws_api_gateway_resource" "auth" {
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+  parent_id   = aws_api_gateway_rest_api.auth.root_resource_id
+  path_part   = "auth"
+}
+
+# Each leaf becomes /auth/<route>. The auth-api Lambda dispatches on
+# event.Resource (e.g. "/auth/sign-up") via the routes map in handler.go.
+resource "aws_api_gateway_resource" "auth_route" {
+  for_each    = local.auth_routes
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+  parent_id   = aws_api_gateway_resource.auth.id
+  path_part   = each.key
+}
+
+# All routes are POST and unauthenticated (the auth flow is what produces
+# tokens; the routes themselves can't require them).
+resource "aws_api_gateway_method" "auth_route_post" {
+  for_each       = local.auth_routes
+  rest_api_id    = aws_api_gateway_rest_api.auth.id
+  resource_id    = aws_api_gateway_resource.auth_route[each.key].id
+  http_method    = "POST"
+  authorization  = "NONE"
+  operation_name = each.value
+}
+
+# AWS_PROXY integration sends the full event to the Lambda and uses the
+# Lambda's response shape directly. integration_http_method is always POST
+# for AWS_PROXY regardless of the method clients use.
+resource "aws_api_gateway_integration" "auth_route_lambda" {
+  for_each                = local.auth_routes
+  rest_api_id             = aws_api_gateway_rest_api.auth.id
+  resource_id             = aws_api_gateway_resource.auth_route[each.key].id
+  http_method             = aws_api_gateway_method.auth_route_post[each.key].http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = aws_lambda_function.auth_api.invoke_arn
+}
+
+# Single permission scoped to this API. /*/* covers all stages + all methods
+# under this REST API; tighter would be /sandbox/POST/auth/* but the wildcard
+# survives stage renames without churn.
+resource "aws_lambda_permission" "auth_api_apigw" {
+  statement_id  = "AllowAPIGatewayInvokeAuthAPI"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.auth_api.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.auth.execution_arn}/*/*"
+}
+
+# Hash of every routing-relevant resource. Any structural change forces
+# create_before_destroy on the deployment so the new wiring activates without
+# downtime.
+resource "aws_api_gateway_deployment" "auth" {
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+
+  triggers = {
+    redeploy = sha1(jsonencode([
+      aws_api_gateway_resource.auth.id,
+      [for r in aws_api_gateway_resource.auth_route : r.id],
+      [for m in aws_api_gateway_method.auth_route_post : m.id],
+      [for i in aws_api_gateway_integration.auth_route_lambda : i.id],
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [
+    aws_api_gateway_integration.auth_route_lambda,
+  ]
+}
+
+resource "aws_api_gateway_stage" "auth" {
+  rest_api_id   = aws_api_gateway_rest_api.auth.id
+  deployment_id = aws_api_gateway_deployment.auth.id
+  stage_name    = var.environment_name
+
+  tags = local.common_tags
+}
+
+# Execution logging at INFO captures method, path, and status to CloudWatch
+# without dumping request/response bodies — important because bodies contain
+# passwords, codes, and tokens. data_trace_enabled stays false for the same reason.
+resource "aws_api_gateway_method_settings" "auth" {
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+  stage_name  = aws_api_gateway_stage.auth.stage_name
+  method_path = "*/*"
+
+  settings {
+    metrics_enabled    = true
+    logging_level      = "INFO"
+    data_trace_enabled = false
+  }
+}
+
+# Custom domain api.bearlyawake.io (regional). Cert comes from the wildcard
+# *.bearlyawake.io provisioned in environments/global.
+resource "aws_api_gateway_domain_name" "api" {
+  domain_name              = local.api_domain_name
+  regional_certificate_arn = data.aws_acm_certificate.site_cert.arn
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  tags = local.common_tags
+}
+
+# Maps https://api.bearlyawake.io/v1/* to the sandbox stage of the auth API.
+# The /v1 prefix is consumed here; the API sees /auth/sign-up etc. directly.
+resource "aws_api_gateway_base_path_mapping" "v1" {
+  api_id      = aws_api_gateway_rest_api.auth.id
+  stage_name  = aws_api_gateway_stage.auth.stage_name
+  domain_name = aws_api_gateway_domain_name.api.domain_name
+  base_path   = var.api_base_path
+}
+
+resource "aws_route53_record" "api" {
+  zone_id = data.aws_route53_zone.primary.zone_id
+  name    = local.api_domain_name
+  type    = "A"
+
+  alias {
+    name                   = aws_api_gateway_domain_name.api.regional_domain_name
+    zone_id                = aws_api_gateway_domain_name.api.regional_zone_id
+    evaluate_target_health = false
+  }
+}

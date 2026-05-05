@@ -26,7 +26,7 @@ func NewHandler(deps Deps) func(context.Context, events.APIGatewayProxyRequest) 
 	return func(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 		h, ok := routes[req.Resource]
 		if !ok {
-			return jsonError(404, "NOT_FOUND", "Route not found"), nil
+			return jsonError("NOT_FOUND", "Route not found", 404), nil
 		}
 
 		resp, err := h(ctx, deps, req)
@@ -38,7 +38,7 @@ func NewHandler(deps Deps) func(context.Context, events.APIGatewayProxyRequest) 
 				"code", apiErr.Code,
 				"error", err,
 			)
-			return jsonError(apiErr.Status, apiErr.Code, apiErr.Message), nil
+			return jsonError(apiErr.Code, apiErr.Message, apiErr.Status), nil
 		}
 		return resp, nil
 	}
@@ -64,7 +64,7 @@ func jsonResponse(status int, body any) events.APIGatewayProxyResponse {
 	}
 }
 
-func jsonError(status int, code, message string) events.APIGatewayProxyResponse {
+func jsonError(code, message string, status int) events.APIGatewayProxyResponse {
 	return jsonResponse(status, map[string]any{
 		"error": map[string]string{
 			"code":    code,

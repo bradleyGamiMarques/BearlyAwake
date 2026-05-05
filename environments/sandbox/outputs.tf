@@ -12,3 +12,8 @@ output "cognito_app_client_id" {
   description = "Cognito App Client ID used by the auth-api Lambda."
   value       = aws_cognito_user_pool_client.web.id
 }
+
+output "api_base_url" {
+  description = "Public base URL for the auth API. Append /auth/<route> to call individual endpoints."
+  value       = "https://${local.api_domain_name}/${var.api_base_path}"
+}

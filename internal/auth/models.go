@@ -14,8 +14,8 @@ type SignUpRequest struct {
 
 type SignUpResponse struct {
 	UserSub             *string                        `json:"user_sub"`
-	UserConfirmed       bool                           `json:"user_confirmed"`
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
+	UserConfirmed       bool                           `json:"user_confirmed"`
 }
 
 type ConfirmSignUpRequest struct {
@@ -39,12 +39,13 @@ type SignInRequest struct {
 type SignInResponse struct {
 	AuthenticationResult *types.AuthenticationResultType `json:"authentication_result,omitempty"`
 
+	Session             *string           `json:"session,omitempty"`
+	ChallengeParameters map[string]string `json:"challenge_parameters,omitempty"`
+
 	// Populated when MFA or another challenge is required instead of tokens.
 	// The UI doesn't yet handle challenges; Server Actions surface a
 	// "not supported" error in that branch until MFA UI ships.
-	ChallengeName       types.ChallengeNameType `json:"challenge_name,omitempty"`
-	Session             *string                 `json:"session,omitempty"`
-	ChallengeParameters map[string]string       `json:"challenge_parameters,omitempty"`
+	ChallengeName types.ChallengeNameType `json:"challenge_name,omitempty"`
 }
 
 type ForgotPasswordRequest struct {

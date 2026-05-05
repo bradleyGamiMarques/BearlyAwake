@@ -7,9 +7,9 @@ import (
 )
 
 type apiError struct {
-	Status  int    `json:"-"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Status  int    `json:"-"`
 }
 
 // mapCognitoError translates an SDK error into a user-facing apiError.
@@ -34,25 +34,25 @@ func mapCognitoError(err error) apiError {
 
 	switch {
 	case errors.As(err, &usernameExists):
-		return apiError{409, "USERNAME_EXISTS", "An account with this email already exists."}
+		return apiError{Code: "USERNAME_EXISTS", Message: "An account with this email already exists.", Status: 409}
 	case errors.As(err, &invalidPassword):
-		return apiError{400, "INVALID_PASSWORD", "Password doesn't meet the requirements."}
+		return apiError{Code: "INVALID_PASSWORD", Message: "Password doesn't meet the requirements.", Status: 400}
 	case errors.As(err, &codeMismatch):
-		return apiError{400, "CODE_MISMATCH", "That code isn't right. Try again."}
+		return apiError{Code: "CODE_MISMATCH", Message: "That code isn't right. Try again.", Status: 400}
 	case errors.As(err, &expiredCode):
-		return apiError{400, "CODE_EXPIRED", "That code has expired. Request a new one."}
+		return apiError{Code: "CODE_EXPIRED", Message: "That code has expired. Request a new one.", Status: 400}
 	// Cognito's prevent_user_existence_errors=ENABLED already collapses
 	// "user not found" into NotAuthorized, but we map both to the same
 	// surface error in case the setting is ever changed.
 	case errors.As(err, &notAuthorized), errors.As(err, &userNotFound):
-		return apiError{401, "INVALID_CREDENTIALS", "Incorrect email or password."}
+		return apiError{Code: "INVALID_CREDENTIALS", Message: "Incorrect email or password.", Status: 401}
 	case errors.As(err, &userNotConfirmed):
-		return apiError{403, "USER_NOT_CONFIRMED", "Please confirm your email first."}
+		return apiError{Code: "USER_NOT_CONFIRMED", Message: "Please confirm your email first.", Status: 403}
 	case errors.As(err, &limitExceeded), errors.As(err, &tooManyRequests):
-		return apiError{429, "RATE_LIMITED", "Too many attempts. Wait a moment and try again."}
+		return apiError{Code: "RATE_LIMITED", Message: "Too many attempts. Wait a moment and try again.", Status: 429}
 	case errors.As(err, &invalidParam):
-		return apiError{400, "INVALID_PARAMETER", "One or more values are invalid."}
+		return apiError{Code: "INVALID_PARAMETER", Message: "One or more values are invalid.", Status: 400}
 	}
 
-	return apiError{500, "INTERNAL_ERROR", "Something went wrong. Please try again."}
+	return apiError{Code: "INTERNAL_ERROR", Message: "Something went wrong. Please try again.", Status: 500}
 }
