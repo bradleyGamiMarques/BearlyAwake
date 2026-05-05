@@ -1,3 +1,9 @@
+'use client';
+
+import { useActionState, useEffect } from 'react';
+
+import { type AuthActionResult, forgotPasswordAction } from '@/lib/auth-actions';
+
 import AuthActionButton from './auth-action-button.component';
 import AuthPanelTextInput from './auth-panel-text-input.component';
 import BackButton from './back-button.component';
@@ -7,10 +13,20 @@ type AuthForgotPasswordViewProps = {
   onRequestCode: (email: string) => void;
 };
 
+const initialState: AuthActionResult = { ok: false };
+
 const AuthForgotPasswordView = ({
   onBack,
   onRequestCode,
 }: AuthForgotPasswordViewProps) => {
+  const [state, formAction, isPending] = useActionState(forgotPasswordAction, initialState);
+
+  useEffect(() => {
+    if (state.ok && state.email) {
+      onRequestCode(state.email);
+    }
+  }, [state, onRequestCode]);
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <BackButton className="-ml-3" onClick={onBack} />
@@ -23,14 +39,12 @@ const AuthForgotPasswordView = ({
         </p>
       </div>
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-          onRequestCode(String(formData.get('email') ?? ''));
-        }}
-      >
+      <form action={formAction} className="flex flex-col gap-4">
+        {state.error ? (
+          <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            {state.error.message}
+          </p>
+        ) : null}
         <AuthPanelTextInput
           label="Email"
           name="email"
@@ -38,8 +52,13 @@ const AuthForgotPasswordView = ({
           autoComplete="email"
           required
         />
-        <AuthActionButton type="submit" variant="primary" className="mt-2">
-          Send reset code
+        <AuthActionButton
+          type="submit"
+          variant="primary"
+          disabled={isPending}
+          className="mt-2"
+        >
+          {isPending ? 'Sending…' : 'Send reset code'}
         </AuthActionButton>
       </form>
     </div>

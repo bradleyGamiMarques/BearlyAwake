@@ -1,3 +1,13 @@
+'use client';
+
+import { useActionState, useEffect } from 'react';
+
+import {
+  type AuthActionResult,
+  confirmSignUpAction,
+  resendConfirmationAction,
+} from '@/lib/auth-actions';
+
 import AuthActionButton from './auth-action-button.component';
 import AuthPanelOtpInput from './auth-panel-otp-input.component';
 import BackButton from './back-button.component';
@@ -6,15 +16,35 @@ type AuthConfirmSignupViewProps = {
   email: string;
   onBack: () => void;
   onConfirm: () => void;
-  onResendCode: () => void;
 };
+
+const initialState: AuthActionResult = { ok: false };
 
 const AuthConfirmSignupView = ({
   email,
   onBack,
   onConfirm,
-  onResendCode,
 }: AuthConfirmSignupViewProps) => {
+  const [confirmState, confirmAction, isConfirming] = useActionState(
+    confirmSignUpAction,
+    initialState,
+  );
+  const [resendState, resendAction, isResending] = useActionState(
+    resendConfirmationAction,
+    initialState,
+  );
+
+  useEffect(() => {
+    if (confirmState.ok) {
+      onConfirm();
+    }
+  }, [confirmState, onConfirm]);
+
+  // Resend has no view transition — it just refires the email. The success
+  // case shows a small inline confirmation; the error case shares the same
+  // banner slot as confirm errors below.
+  const error = confirmState.error ?? resendState.error;
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <BackButton className="-ml-3" onClick={onBack} />
@@ -28,18 +58,35 @@ const AuthConfirmSignupView = ({
         </p>
       </div>
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onConfirm();
-        }}
-      >
+      {error ? (
+        <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {error.message}
+        </p>
+      ) : null}
+      {resendState.ok && !resendState.error ? (
+        <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+          New code sent.
+        </p>
+      ) : null}
+
+      <form action={confirmAction} className="flex flex-col gap-4">
+        <input type="hidden" name="email" defaultValue={email} />
         <AuthPanelOtpInput name="code" focusOnMount />
-        <AuthActionButton type="submit" variant="primary" className="mt-2">
-          Verify account
+        <AuthActionButton
+          type="submit"
+          variant="primary"
+          disabled={isConfirming}
+          className="mt-2"
+        >
+          {isConfirming ? 'Verifying…' : 'Verify account'}
         </AuthActionButton>
-        <AuthActionButton onClick={onResendCode}>Resend code</AuthActionButton>
+      </form>
+
+      <form action={resendAction}>
+        <input type="hidden" name="email" defaultValue={email} />
+        <AuthActionButton type="submit" disabled={isResending} className="w-full">
+          {isResending ? 'Sending…' : 'Resend code'}
+        </AuthActionButton>
       </form>
     </div>
   );

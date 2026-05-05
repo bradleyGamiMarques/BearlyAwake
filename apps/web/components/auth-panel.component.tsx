@@ -136,7 +136,6 @@ const AuthPanel = () => {
               email={pendingEmail}
               onBack={() => navigate('sign-up')}
               onConfirm={() => navigate('sign-in')}
-              onResendCode={() => {}}
             />
           ) : null}
 

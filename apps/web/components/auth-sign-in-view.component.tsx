@@ -1,3 +1,9 @@
+'use client';
+
+import { useActionState } from 'react';
+
+import { type AuthActionResult, signInAction } from '@/lib/auth-actions';
+
 import AuthActionButton from './auth-action-button.component';
 import AuthPanelTextInput from './auth-panel-text-input.component';
 import BackButton from './back-button.component';
@@ -8,11 +14,17 @@ type AuthSignInViewProps = {
   onForgotPassword: () => void;
 };
 
+const initialState: AuthActionResult = { ok: false };
+
+// Sign-in success doesn't return to the client — signInAction sets cookies
+// and calls redirect(). The only state we ever see here is the error case.
 const AuthSignInView = ({
   onBack,
   onCreateAccount,
   onForgotPassword,
 }: AuthSignInViewProps) => {
+  const [state, formAction, isPending] = useActionState(signInAction, initialState);
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <BackButton className="-ml-3" onClick={onBack} />
@@ -22,12 +34,12 @@ const AuthSignInView = ({
         <p>We&apos;re excited you&apos;re here!</p>
       </div>
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
+      <form action={formAction} className="flex flex-col gap-4">
+        {state.error ? (
+          <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            {state.error.message}
+          </p>
+        ) : null}
         <AuthPanelTextInput
           label="Email"
           name="email"
@@ -42,10 +54,15 @@ const AuthSignInView = ({
           autoComplete="current-password"
           required
         />
-        <AuthActionButton type="submit" variant="primary" className="mt-2">
-          Sign in
+        <AuthActionButton
+          type="submit"
+          variant="primary"
+          disabled={isPending}
+          className="mt-2"
+        >
+          {isPending ? 'Signing in…' : 'Sign in'}
         </AuthActionButton>
-        <AuthActionButton onClick={onForgotPassword}>
+        <AuthActionButton type="button" onClick={onForgotPassword}>
           Forgot password?
         </AuthActionButton>
       </form>
