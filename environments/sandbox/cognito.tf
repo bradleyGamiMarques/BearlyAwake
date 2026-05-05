@@ -38,10 +38,13 @@ resource "aws_cognito_user_pool" "users" {
     enabled = true
   }
 
-  email_mfa_configuration {
-    subject = "Your BearlyAwake sign-in code"
-    message = "Your sign-in code is {####}"
-  }
+  # Email MFA stays off: Cognito refuses EmailMfaConfiguration unless the pool
+  # has a non-email recovery mechanism (verified_phone_number specifically —
+  # admin_only doesn't satisfy the validator). Revisit once SMS is provisioned.
+  # email_mfa_configuration {
+  #   subject = "Your BearlyAwake sign-in code"
+  #   message = "Your sign-in code is {####}"
+  # }
 
   password_policy {
     minimum_length                   = 8
@@ -103,7 +106,7 @@ resource "aws_cognito_user_pool" "users" {
     source_arn            = data.aws_ses_domain_identity.bearlyawake.arn
   }
 
-  deletion_protection = "ACTIVE"
+  deletion_protection = "INACTIVE"
 
   tags = local.common_tags
 }
