@@ -51,6 +51,9 @@ func handleConfirmSignUp(ctx context.Context, deps Deps, req events.APIGatewayPr
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
+	}
 	if body.Code == "" {
 		return jsonError("MISSING_CODE", "Confirmation code is required.", 400), nil
 	}
@@ -74,6 +77,9 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	if body.Email == "" {
 		return jsonError("MISSING_FIELDS", "Email is required.", 400), nil
 	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
+	}
 
 	out, err := deps.Cognito.ResendConfirmationCode(ctx, &cognitoidentityprovider.ResendConfirmationCodeInput{
 		ClientId: aws.String(deps.ClientID),
@@ -95,6 +101,9 @@ func handleSignIn(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	}
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Password == "" {
 		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
@@ -129,6 +138,9 @@ func handleForgotPassword(ctx context.Context, deps Deps, req events.APIGatewayP
 	if body.Email == "" {
 		return jsonError("MISSING_FIELDS", "Email is required.", 400), nil
 	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
+	}
 
 	out, err := deps.Cognito.ForgotPassword(ctx, &cognitoidentityprovider.ForgotPasswordInput{
 		ClientId: aws.String(deps.ClientID),
@@ -150,6 +162,9 @@ func handleResetPassword(ctx context.Context, deps Deps, req events.APIGatewayPr
 	}
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Code == "" {
 		return jsonError("MISSING_CODE", "Confirmation code is required.", 400), nil
