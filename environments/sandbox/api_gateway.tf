@@ -190,6 +190,21 @@ resource "aws_lambda_permission" "auth_api_apigw" {
 # Hash of every routing-relevant resource. Any structural change forces
 # create_before_destroy on the deployment so the new wiring activates without
 # downtime.
+// Override the default gateway response for schema-validation failures so it
+// matches the Lambda's {error: {code, message}} envelope. Without this, the
+// validator returns the raw {"message": "Invalid request body"} which the
+// frontend api-client falls back to a generic "Request failed." for — the
+// same generic error the user would see for any other unmapped failure.
+resource "aws_api_gateway_gateway_response" "bad_request_body" {
+  rest_api_id   = aws_api_gateway_rest_api.auth.id
+  response_type = "BAD_REQUEST_BODY"
+  status_code   = "400"
+
+  response_templates = {
+    "application/json" = "{\"error\":{\"code\":\"INVALID_REQUEST\",\"message\":\"Request data is missing or malformed.\"}}"
+  }
+}
+
 resource "aws_api_gateway_deployment" "auth" {
   rest_api_id = aws_api_gateway_rest_api.auth.id
 
@@ -200,6 +215,7 @@ resource "aws_api_gateway_deployment" "auth" {
       [for m in aws_api_gateway_method.auth_route_post : m.id],
       [for i in aws_api_gateway_integration.auth_route_lambda : i.id],
       aws_api_gateway_request_validator.body.id,
+      aws_api_gateway_gateway_response.bad_request_body.response_templates,
       local.auth_request_schemas,
     ]))
   }

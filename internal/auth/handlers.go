@@ -17,6 +17,9 @@ func handleSignUp(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
+	if !isValidEmail(body.Email) {
+		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
+	}
 	if body.Password == "" {
 		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
 	}

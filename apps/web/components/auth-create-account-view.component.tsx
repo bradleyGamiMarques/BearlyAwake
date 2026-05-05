@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 
 import { type AuthActionResult, signUpAction } from '@/lib/auth-actions';
+import { isAuthEmailValid } from '@/lib/auth-email-policy';
 import {
   type AuthPasswordRuleChecks,
   allAuthPasswordRuleChecksPassed,
@@ -35,6 +36,13 @@ const AuthCreateAccountView = ({
   const [passwordRuleChecks, setPasswordRuleChecks] = useState<AuthPasswordRuleChecks>({});
   const passwordReady = allAuthPasswordRuleChecksPassed(passwordRuleChecks);
 
+  // Email validation mirrors the password approach — only the validity flag
+  // and a "show error?" flag live in state, never the email string itself.
+  // emailTouched gates the inline error so the user isn't told their email is
+  // invalid while they're still mid-typing the first character.
+  const [emailValid, setEmailValid] = useState(false);
+  const [emailHasFormatError, setEmailHasFormatError] = useState(false);
+
   // Bridge to the auth-panel: on successful sign-up, hand the email up so
   // the panel can navigate to confirm-signup with the email prefilled.
   useEffect(() => {
@@ -66,6 +74,21 @@ const AuthCreateAccountView = ({
           type="email"
           autoComplete="email"
           required
+          error={emailHasFormatError ? 'Enter a valid email address.' : undefined}
+          onChange={(event) => {
+            const value = event.target.value;
+            const valid = isAuthEmailValid(value);
+            setEmailValid(valid);
+            // Clear the inline error as soon as the user has typed something
+            // valid, so they get instant positive feedback while fixing it.
+            if (valid) setEmailHasFormatError(false);
+          }}
+          onBlur={(event) => {
+            const value = event.target.value;
+            // Don't show the format error for an empty field — required
+            // handles that on submit.
+            setEmailHasFormatError(value.length > 0 && !isAuthEmailValid(value));
+          }}
         />
         <AuthPanelTextInput
           label="Password"
@@ -81,7 +104,7 @@ const AuthCreateAccountView = ({
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isPending || !passwordReady}
+          disabled={isPending || !emailValid || !passwordReady}
           className="mt-2"
         >
           {isPending ? 'Creating account…' : 'Create account'}
