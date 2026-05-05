@@ -14,10 +14,9 @@ fi
 
 TF_DIRS=(
   "environments/global"
-  "environments/ephemeral"
-  "environments/dev"
-  "environments/staging"
-  "environments/prod"
+  "environments/sandbox"
+  "environments/pre-production"
+  "environments/production"
   "modules"
 )
 
