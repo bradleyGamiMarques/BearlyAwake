@@ -3,7 +3,6 @@ import { Lato, Roboto } from 'next/font/google';
 import localFont from 'next/font/local';
 
 import MotionProvider from '@/components/motion-provider.component';
-import SiteHeader from '@/components/site-header.component';
 
 import './globals.css';
 
@@ -56,7 +55,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${lato.variable} ${roboto.variable}`}>
       <body className={`${reckless.className} m-0 min-h-full antialiased`}>
-        <SiteHeader />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
