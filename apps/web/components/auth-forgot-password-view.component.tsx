@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from 'react';
 
+import { useAuthEmailField } from '@/hooks/use-auth-email-field';
 import { type AuthActionResult, forgotPasswordAction } from '@/lib/auth-actions';
 
 import AuthActionButton from './auth-action-button.component';
@@ -20,6 +21,7 @@ const AuthForgotPasswordView = ({
   onRequestCode,
 }: AuthForgotPasswordViewProps) => {
   const [state, formAction, isPending] = useActionState(forgotPasswordAction, initialState);
+  const { emailValid, emailFieldProps } = useAuthEmailField();
 
   useEffect(() => {
     if (state.ok && state.email) {
@@ -51,11 +53,12 @@ const AuthForgotPasswordView = ({
           type="email"
           autoComplete="email"
           required
+          {...emailFieldProps}
         />
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isPending}
+          disabled={isPending || !emailValid}
           className="mt-2"
         >
           {isPending ? 'Sending…' : 'Send reset code'}

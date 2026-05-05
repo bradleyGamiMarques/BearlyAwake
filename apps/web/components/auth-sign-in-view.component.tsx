@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 
+import { useAuthEmailField } from '@/hooks/use-auth-email-field';
 import { type AuthActionResult, signInAction } from '@/lib/auth-actions';
 
 import AuthActionButton from './auth-action-button.component';
@@ -24,6 +25,7 @@ const AuthSignInView = ({
   onForgotPassword,
 }: AuthSignInViewProps) => {
   const [state, formAction, isPending] = useActionState(signInAction, initialState);
+  const { emailValid, emailFieldProps } = useAuthEmailField();
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
@@ -46,6 +48,7 @@ const AuthSignInView = ({
           type="email"
           autoComplete="email"
           required
+          {...emailFieldProps}
         />
         <AuthPanelTextInput
           label="Password"
@@ -57,7 +60,7 @@ const AuthSignInView = ({
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isPending}
+          disabled={isPending || !emailValid}
           className="mt-2"
         >
           {isPending ? 'Signing in…' : 'Sign in'}
