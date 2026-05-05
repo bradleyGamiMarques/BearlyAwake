@@ -14,8 +14,11 @@ func handleSignUp(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	if err := parseBody(req, &body); err != nil {
 		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
 	}
-	if body.Email == "" || body.Password == "" {
-		return jsonError("MISSING_FIELDS", "Email and password are required.", 400), nil
+	if body.Email == "" {
+		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if body.Password == "" {
+		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
 	}
 
 	out, err := deps.Cognito.SignUp(ctx, &cognitoidentityprovider.SignUpInput{
@@ -42,8 +45,11 @@ func handleConfirmSignUp(ctx context.Context, deps Deps, req events.APIGatewayPr
 	if err := parseBody(req, &body); err != nil {
 		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
 	}
-	if body.Email == "" || body.Code == "" {
-		return jsonError("MISSING_FIELDS", "Email and code are required.", 400), nil
+	if body.Email == "" {
+		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if body.Code == "" {
+		return jsonError("MISSING_CODE", "Confirmation code is required.", 400), nil
 	}
 
 	_, err := deps.Cognito.ConfirmSignUp(ctx, &cognitoidentityprovider.ConfirmSignUpInput{
@@ -84,8 +90,11 @@ func handleSignIn(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	if err := parseBody(req, &body); err != nil {
 		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
 	}
-	if body.Email == "" || body.Password == "" {
-		return jsonError("MISSING_FIELDS", "Email and password are required.", 400), nil
+	if body.Email == "" {
+		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if body.Password == "" {
+		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
 	}
 
 	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
@@ -136,8 +145,14 @@ func handleResetPassword(ctx context.Context, deps Deps, req events.APIGatewayPr
 	if err := parseBody(req, &body); err != nil {
 		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
 	}
-	if body.Email == "" || body.Code == "" || body.NewPassword == "" {
-		return jsonError("MISSING_FIELDS", "Email, code, and new_password are required.", 400), nil
+	if body.Email == "" {
+		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
+	}
+	if body.Code == "" {
+		return jsonError("MISSING_CODE", "Confirmation code is required.", 400), nil
+	}
+	if body.NewPassword == "" {
+		return jsonError("MISSING_NEW_PASSWORD", "New password is required.", 400), nil
 	}
 
 	_, err := deps.Cognito.ConfirmForgotPassword(ctx, &cognitoidentityprovider.ConfirmForgotPasswordInput{
