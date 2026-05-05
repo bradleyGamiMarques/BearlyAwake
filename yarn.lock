@@ -1861,6 +1861,7 @@ __metadata:
     "@ianvs/prettier-plugin-sort-imports": "npm:^4.7.1"
     "@types/node": "npm:^24"
     baseline-browser-mapping: "npm:^2.10.21"
+    eslint-plugin-check-file: "npm:^3.3.1"
     prettier: "npm:^3.8.3"
     prettier-plugin-tailwindcss: "npm:^0.7.3"
     typescript: "npm:^6.0.3"
@@ -2544,6 +2545,18 @@ __metadata:
     oxlint:
       optional: true
   checksum: 10c0/33e3d4c55140cde842aa40528f1c424b0d95367b24957f74a97d2b0acc16924ba1aece0a7b8a7aecd1f0db6352b986aa0928e2659b7ceb52d0150b08addec61e
+  languageName: node
+  linkType: hard
+
+"eslint-plugin-check-file@npm:^3.3.1":
+  version: 3.3.1
+  resolution: "eslint-plugin-check-file@npm:3.3.1"
+  dependencies:
+    is-glob: "npm:^4.0.3"
+    micromatch: "npm:^4.0.8"
+  peerDependencies:
+    eslint: ">=9.0.0"
+  checksum: 10c0/1a6712a493f48b5c48a96f15b0a75f5d8f842f3cac122a57febd9349b6251d2ebb3e908cebc419be598e97df4d4f109d0c6d2bc0aafde16673328fc42d0ba308
   languageName: node
   linkType: hard
 
@@ -3929,7 +3942,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"micromatch@npm:^4.0.4":
+"micromatch@npm:^4.0.4, micromatch@npm:^4.0.8":
   version: 4.0.8
   resolution: "micromatch@npm:4.0.8"
   dependencies:
