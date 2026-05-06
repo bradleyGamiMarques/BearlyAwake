@@ -1,9 +1,16 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
+import * as m from 'motion/react-m';
 
 import { useAuthEmailField } from '@/hooks/use-auth-email-field';
 import { type AuthActionResult, signInAction } from '@/lib/auth-actions';
+import {
+  type AuthPasswordRuleChecks,
+  type AuthPasswordRuleId,
+  allAuthPasswordRuleChecksPassed,
+  evaluateAuthPasswordRuleChecks,
+} from '@/lib/auth-password-policy';
 
 import AuthActionButton from './auth-action-button.component';
 import AuthPanelTextInput from './auth-panel-text-input.component';
@@ -17,6 +24,11 @@ type AuthSignInViewProps = {
 
 const initialState: AuthActionResult = { ok: false };
 
+// Sign-in only checks length — anything shorter would short-circuit at API
+// Gateway with a generic BAD_REQUEST_BODY. The other rules don't apply
+// because we're testing an existing password, not establishing one.
+const SIGN_IN_PASSWORD_RULE_IDS = ['length'] as const satisfies readonly AuthPasswordRuleId[];
+
 // Sign-in success doesn't return to the client — signInAction sets cookies
 // and calls redirect(). The only state we ever see here is the error case.
 const AuthSignInView = ({
@@ -26,6 +38,16 @@ const AuthSignInView = ({
 }: AuthSignInViewProps) => {
   const [state, formAction, isPending] = useActionState(signInAction, initialState);
   const { emailValid, emailFieldProps } = useAuthEmailField();
+
+  // Same shape as sign-up; populated only with the keys in
+  // SIGN_IN_PASSWORD_RULE_IDS. passwordHasLengthError gates the inline
+  // message so it appears only after blur with content.
+  const [passwordRuleChecks, setPasswordRuleChecks] = useState<AuthPasswordRuleChecks>({});
+  const [passwordHasLengthError, setPasswordHasLengthError] = useState(false);
+  const passwordValid = allAuthPasswordRuleChecksPassed(
+    passwordRuleChecks,
+    SIGN_IN_PASSWORD_RULE_IDS,
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
@@ -38,9 +60,15 @@ const AuthSignInView = ({
 
       <form action={formAction} className="flex flex-col gap-4">
         {state.error ? (
-          <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <m.p
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          >
             {state.error.message}
-          </p>
+          </m.p>
         ) : null}
         <AuthPanelTextInput
           label="Email"
@@ -56,11 +84,25 @@ const AuthSignInView = ({
           type="password"
           autoComplete="current-password"
           required
+          error={passwordHasLengthError ? 'Password must be at least 8 characters.' : undefined}
+          onChange={(event) => {
+            const checks = evaluateAuthPasswordRuleChecks(
+              event.target.value,
+              SIGN_IN_PASSWORD_RULE_IDS,
+            );
+            setPasswordRuleChecks(checks);
+            if (checks.length) setPasswordHasLengthError(false);
+          }}
+          onBlur={(event) => {
+            const value = event.target.value;
+            const checks = evaluateAuthPasswordRuleChecks(value, SIGN_IN_PASSWORD_RULE_IDS);
+            setPasswordHasLengthError(value.length > 0 && !checks.length);
+          }}
         />
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isPending || !emailValid}
+          disabled={isPending || !emailValid || !passwordValid}
           className="mt-2"
         >
           {isPending ? 'Signing in…' : 'Sign in'}
