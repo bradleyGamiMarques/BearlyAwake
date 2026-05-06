@@ -1,11 +1,13 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import * as m from 'motion/react-m';
 
 import { useAuthEmailField } from '@/hooks/use-auth-email-field';
 import { type AuthActionResult, signUpAction } from '@/lib/auth-actions';
 import {
   type AuthPasswordRuleChecks,
+  type AuthPasswordRuleId,
   allAuthPasswordRuleChecksPassed,
   evaluateAuthPasswordRuleChecks,
 } from '@/lib/auth-password-policy';
@@ -23,6 +25,16 @@ type AuthCreateAccountViewProps = {
 
 const initialState: AuthActionResult = { ok: false };
 
+// Sign-up enforces the full Cognito policy on the new password; the
+// requirements checklist below is rendered against this same set.
+const SIGN_UP_PASSWORD_RULE_IDS = [
+  'length',
+  'lowercase',
+  'uppercase',
+  'number',
+  'symbol',
+] as const satisfies readonly AuthPasswordRuleId[];
+
 const AuthCreateAccountView = ({
   onBack,
   onSignIn,
@@ -34,7 +46,10 @@ const AuthCreateAccountView = ({
   // the password value stays in the DOM input and goes straight from the
   // form's FormData to the Server Action without being copied into React state.
   const [passwordRuleChecks, setPasswordRuleChecks] = useState<AuthPasswordRuleChecks>({});
-  const passwordReady = allAuthPasswordRuleChecksPassed(passwordRuleChecks);
+  const passwordReady = allAuthPasswordRuleChecksPassed(
+    passwordRuleChecks,
+    SIGN_UP_PASSWORD_RULE_IDS,
+  );
 
   const { emailValid, emailFieldProps } = useAuthEmailField();
 
@@ -59,9 +74,15 @@ const AuthCreateAccountView = ({
 
       <form action={formAction} className="flex flex-col gap-4">
         {state.error ? (
-          <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <m.p
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          >
             {state.error.message}
-          </p>
+          </m.p>
         ) : null}
         <AuthPanelTextInput
           label="Email"
@@ -78,7 +99,9 @@ const AuthCreateAccountView = ({
           autoComplete="new-password"
           required
           onChange={(event) =>
-            setPasswordRuleChecks(evaluateAuthPasswordRuleChecks(event.target.value))
+            setPasswordRuleChecks(
+              evaluateAuthPasswordRuleChecks(event.target.value, SIGN_UP_PASSWORD_RULE_IDS),
+            )
           }
         />
         <AuthPasswordRequirements checks={passwordRuleChecks} />
