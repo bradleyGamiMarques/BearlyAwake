@@ -103,9 +103,16 @@ const AuthPanelTextInput = ({
         </div>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-red-400">
+        <m.p
+          id={errorId}
+          role="alert"
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="mt-1 text-sm text-red-400"
+        >
           {error}
-        </p>
+        </m.p>
       ) : null}
     </div>
   );

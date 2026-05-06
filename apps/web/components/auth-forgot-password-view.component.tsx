@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
+import * as m from 'motion/react-m';
 
 import { useAuthEmailField } from '@/hooks/use-auth-email-field';
 import { type AuthActionResult, forgotPasswordAction } from '@/lib/auth-actions';
@@ -43,9 +44,15 @@ const AuthForgotPasswordView = ({
 
       <form action={formAction} className="flex flex-col gap-4">
         {state.error ? (
-          <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <m.p
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          >
             {state.error.message}
-          </p>
+          </m.p>
         ) : null}
         <AuthPanelTextInput
           label="Email"
