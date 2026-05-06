@@ -9,12 +9,17 @@ import {
   type FocusEvent,
   type KeyboardEvent,
 } from 'react';
+import * as m from 'motion/react-m';
 
 type AuthPanelOtpInputProps = {
   name: string;
   length?: number;
   focusOnMount?: boolean;
   error?: string;
+  // Exposes only completeness, not the code value — confirmation codes are
+  // sensitive auth secrets and should stay contained to this component (and
+  // the form's FormData on submit). Parents gate submit on the boolean.
+  onValidityChange?: (complete: boolean) => void;
   onComplete?: (code: string) => void;
 };
 
@@ -23,6 +28,7 @@ const AuthPanelOtpInput = ({
   length = 6,
   focusOnMount = false,
   error,
+  onValidityChange,
   onComplete,
 }: AuthPanelOtpInputProps) => {
   const groupId = useId();
@@ -41,7 +47,9 @@ const AuthPanelOtpInput = ({
 
   const commit = (next: string[]) => {
     setDigits(next);
-    if (next.every((d) => d !== '')) onComplete?.(next.join(''));
+    const isComplete = next.every((d) => d !== '');
+    onValidityChange?.(isComplete);
+    if (isComplete) onComplete?.(next.join(''));
   };
 
   const distribute = (text: string, startIndex: number) => {
@@ -132,9 +140,16 @@ const AuthPanelOtpInput = ({
       </div>
       <input type="hidden" name={name} value={digits.join('')} />
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-red-400">
+        <m.p
+          id={errorId}
+          role="alert"
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="mt-1 text-sm text-red-400"
+        >
           {error}
-        </p>
+        </m.p>
       ) : null}
     </div>
   );

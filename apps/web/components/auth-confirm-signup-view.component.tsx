@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import * as m from 'motion/react-m';
 
 import {
   type AuthActionResult,
@@ -33,6 +34,9 @@ const AuthConfirmSignupView = ({
     resendConfirmationAction,
     initialState,
   );
+  // Track only completeness — the code value lives in AuthPanelOtpInput
+  // and reaches the Server Action via the form's FormData on submit.
+  const [codeReady, setCodeReady] = useState(false);
 
   useEffect(() => {
     if (confirmState.ok) {
@@ -59,9 +63,15 @@ const AuthConfirmSignupView = ({
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <m.p
+          role="alert"
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300"
+        >
           {error.message}
-        </p>
+        </m.p>
       ) : null}
       {resendState.ok && !resendState.error ? (
         <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
@@ -71,11 +81,11 @@ const AuthConfirmSignupView = ({
 
       <form action={confirmAction} className="flex flex-col gap-4">
         <input type="hidden" name="email" defaultValue={email} />
-        <AuthPanelOtpInput name="code" focusOnMount />
+        <AuthPanelOtpInput name="code" focusOnMount onValidityChange={setCodeReady} />
         <AuthActionButton
           type="submit"
           variant="primary"
-          disabled={isConfirming}
+          disabled={isConfirming || !codeReady}
           className="mt-2"
         >
           {isConfirming ? 'Verifying…' : 'Verify account'}
