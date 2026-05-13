@@ -55,7 +55,7 @@ const AuthPanelTextInput = ({
           setHasValue(event.target.value.length > 0);
           onChange?.(event);
         }}
-        className={`text-foreground block w-full rounded-lg bg-white/5 px-4 pt-5 pb-2 ring-1 transition focus-visible:ring-2 focus-visible:outline-none ${
+        className={`text-foreground block w-full rounded-lg bg-white/5 px-4 pt-5 pb-3 ring-1 transition focus-visible:ring-2 focus-visible:outline-none ${
           isPassword ? 'pr-12' : ''
         } ${
           error
@@ -103,9 +103,16 @@ const AuthPanelTextInput = ({
         </div>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-red-400">
+        <m.p
+          id={errorId}
+          role="alert"
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="mt-1 text-sm text-red-400"
+        >
           {error}
-        </p>
+        </m.p>
       ) : null}
     </div>
   );

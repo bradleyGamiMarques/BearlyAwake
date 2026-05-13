@@ -9,7 +9,10 @@
     "prepare": "lefthook install",
     "dev:web": "yarn workspace web dev",
     "build:web": "yarn workspace web build",
-    "lint:web": "yarn workspace web lint"
+    "lint:web": "yarn workspace web lint",
+    "dev:about": "yarn workspace about dev",
+    "build:about": "yarn workspace about build",
+    "lint:about": "yarn workspace about lint"
   },
   "devDependencies": {
     "@commitlint/cli": "^20.5.0",

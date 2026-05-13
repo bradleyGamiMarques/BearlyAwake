@@ -25,6 +25,9 @@ out
 # OS
 .DS_Store
 
+# Go Lambda build artifacts
+dist/
+
 # Local .terraform directories
 **/.terraform/*
 
