@@ -20,6 +20,16 @@ locals {
     "sign-out"            = "signOut"
   }
 
+  cognito_actions = {
+    "sign_up"                  = "cognito-idp:SignUp"
+    "confirm_sign_up"          = "cognito-idp:ConfirmSignUp"
+    "resend_confirmation_code" = "cognito-idp:ResendConfirmationCode"
+    "admin_initiate_auth"      = "cognito-idp:AdminInitiateAuth"
+    "forgot_password"          = "cognito-idp:ForgotPassword"
+    "confirm_forgot_password"  = "cognito-idp:ConfirmForgotPassword"
+    "revoke_token"             = "cognito-idp:RevokeToken"
+  }
+
   common_tags = {
     ManagedBy   = "terraform"
     Environment = var.environment_name

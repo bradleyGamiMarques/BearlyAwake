@@ -10,6 +10,12 @@ variable "project_name" {
   default     = "BearlyAwake"
 }
 
+variable "app_name" {
+  description = "App name for use in resource names."
+  type        = string
+  default     = "bearlyawake"
+}
+
 variable "environment_name" {
   description = "Environment name used in resource names, tags, and the API Gateway stage name."
   type        = string
