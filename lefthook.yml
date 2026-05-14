@@ -31,7 +31,7 @@ pre-commit:
       run: |
         set -eo pipefail
         echo "Running golangci-lint...🧨"
-        go list ./... | grep -v node_modules | xargs golangci-lint run ./...
+        golangci-lint run ./...
         echo "golangci-lint passed ✅"
       fail_text: golangci-lint failed.💥
 
