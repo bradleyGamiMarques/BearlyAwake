@@ -1,6 +1,10 @@
 package signup
 
-import "testing"
+import (
+	"context"
+	"strings"
+	"testing"
+)
 
 // TestRequiredEnv pins requiredEnv's contract: the variable must be set
 // AND non-empty after TrimSpace, and the returned value is trimmed.
@@ -55,4 +59,61 @@ func TestRequiredEnv(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestLoadOptions pins LoadOptions's contract at Lambda cold-start:
+// CLIENT_ID must be set (per requiredEnv's rules), the AWS config must
+// load, and the returned Options must carry both a non-nil Cognito
+// client and the trimmed ClientID.
+func TestLoadOptions(t *testing.T) {
+	t.Run("missing CLIENT_ID returns error", func(t *testing.T) {
+		t.Setenv("CLIENT_ID", "")
+
+		_, err := LoadOptions(context.Background())
+		if err == nil {
+			t.Fatalf("expected an error, got nil")
+		}
+		if !strings.Contains(err.Error(), "CLIENT_ID") {
+			t.Errorf("expected error to contain 'CLIENT_ID', got %v", err)
+		}
+	})
+
+	t.Run("whitespace-only CLIENT_ID returns error", func(t *testing.T) {
+		t.Setenv("CLIENT_ID", "   ")
+
+		_, err := LoadOptions(context.Background())
+		if err == nil {
+			t.Fatalf("expected an error, got nil")
+		}
+		if !strings.Contains(err.Error(), "CLIENT_ID") {
+			t.Errorf("expected error to contain 'CLIENT_ID', got %v", err)
+		}
+	})
+
+	t.Run("success populates Options", func(t *testing.T) {
+		t.Setenv("CLIENT_ID", "  5lb8cms2a7di4fntltest11111  ")
+
+		got, err := LoadOptions(context.Background())
+		if err != nil {
+			t.Fatalf("expected err to be nil, got %v", err)
+		}
+		if got, want := got.ClientID, "5lb8cms2a7di4fntltest11111"; got != want {
+			t.Errorf("ClientID = %q, want %q", got, want)
+		}
+		if got.Cognito == nil {
+			t.Errorf("Cognito = nil, want non-nil")
+		}
+	})
+
+	t.Run("aws config load failure surfaces wrapped error", func(t *testing.T) {
+		t.Setenv("CLIENT_ID", "5lb8cms2a7di4fntltest11111")
+		t.Setenv("AWS_PROFILE", "NON_EXISTENT_TEST_PROFILE")
+		_, err := LoadOptions(context.Background())
+		if err == nil {
+			t.Fatalf("expected an error, got nil")
+		}
+		if !strings.Contains(err.Error(), "load aws config") {
+			t.Errorf("expected error to wrap with 'load aws config', got %v", err)
+		}
+	})
 }
