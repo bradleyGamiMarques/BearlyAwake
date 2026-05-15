@@ -16,7 +16,7 @@ module "auth_api_lambda_assume_role_policy" {
 }
 
 resource "aws_iam_role" "auth_api_lambda" {
-  name               = "${local.name_prefix}-auth-api"
+  name               = "${local.name_prefix}-auth-api-role"
   assume_role_policy = module.auth_api_lambda_assume_role_policy.json
   tags               = local.common_tags
 }

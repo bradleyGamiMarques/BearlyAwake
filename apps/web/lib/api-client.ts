@@ -21,6 +21,7 @@ export class ApiError extends Error {
 
 interface ApiErrorBody {
   error?: { code?: unknown; message?: unknown };
+  message?: unknown;
 }
 
 export const apiPost = async <TResponse, TRequest = unknown>(
@@ -40,9 +41,19 @@ export const apiPost = async <TResponse, TRequest = unknown>(
 
   if (!response.ok) {
     const code = typeof data.error?.code === 'string' ? data.error.code : 'UNKNOWN';
-    const message =
-      typeof data.error?.message === 'string' ? data.error.message : 'Request failed.';
-    throw new ApiError(code, message, response.status);
+
+    // Our Lambda envelope — surface the message to the user as-is.
+    if (typeof data.error?.message === 'string') {
+      throw new ApiError(code, data.error.message, response.status);
+    }
+
+    // API Gateway raw envelope ({ message }) — infra failure, not user-actionable.
+    // Log for developers (visible via `docker compose logs web`) and show a
+    // generic message so we don't leak AWS-speak to end users.
+    if (typeof data.message === 'string') {
+      console.error(`[api-client] ${path} ${response.status}: ${data.message}`);
+    }
+    throw new ApiError(code, 'Something went wrong. Please try again.', response.status);
   }
 
   return data as unknown as TResponse;

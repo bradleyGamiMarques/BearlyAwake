@@ -90,7 +90,7 @@ locals {
 }
 
 resource "aws_api_gateway_rest_api" "auth" {
-  name        = "${local.name_prefix}-auth"
+  name        = "${local.name_prefix}-auth-apigw"
   description = "BearlyAwake auth HTTP API (sign-up, sign-in, password recovery, refresh, sign-out)."
 
   # Require that clients invoke the api using the custom domain name
@@ -117,6 +117,13 @@ resource "aws_api_gateway_resource" "auth_route" {
   rest_api_id = aws_api_gateway_rest_api.auth.id
   parent_id   = aws_api_gateway_resource.auth.id
   path_part   = each.key
+}
+
+# Dedicated resource for /auth/sign-up.
+resource "aws_api_gateway_resource" "auth_route_signup" {
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+  parent_id   = aws_api_gateway_resource.auth.id
+  path_part   = "sign-up"
 }
 
 # Single body validator covers every method. Body-only — we don't put
@@ -161,6 +168,28 @@ resource "aws_api_gateway_method" "auth_route_post" {
   request_models = {
     "application/json" = aws_api_gateway_model.auth_request[each.key].name
   }
+}
+
+resource "aws_api_gateway_method" "auth_route_signup_post" {
+  rest_api_id          = aws_api_gateway_rest_api.auth.id
+  resource_id          = aws_api_gateway_resource.auth_route_signup.id
+  http_method          = "POST"
+  authorization        = "NONE"
+  operation_name       = "signUp"
+  request_validator_id = aws_api_gateway_request_validator.body.id
+  request_models = {
+    "application/json" = aws_api_gateway_model.auth_request["sign-up"].name
+  }
+}
+
+resource "aws_api_gateway_integration" "auth_route_signup_lambda" {
+  rest_api_id             = aws_api_gateway_rest_api.auth.id
+  resource_id             = aws_api_gateway_resource.auth_route_signup.id
+  http_method             = aws_api_gateway_method.auth_route_signup_post.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = aws_lambda_function.auth_api_signup_lambda.invoke_arn
+  timeout_milliseconds    = 5500
 }
 
 # AWS_PROXY integration sends the full event to the Lambda and uses the
@@ -214,9 +243,14 @@ resource "aws_api_gateway_deployment" "auth" {
       [for r in aws_api_gateway_resource.auth_route : r.id],
       [for m in aws_api_gateway_method.auth_route_post : m.id],
       [for i in aws_api_gateway_integration.auth_route_lambda : i.id],
+      aws_api_gateway_resource.auth_route_signup.id,
+      aws_api_gateway_method.auth_route_signup_post.id,
+      aws_api_gateway_integration.auth_route_signup_lambda.id,
       aws_api_gateway_request_validator.body.id,
       aws_api_gateway_gateway_response.bad_request_body.response_templates,
       local.auth_request_schemas,
+      aws_lambda_function.auth_api.source_code_hash,
+      aws_lambda_function.auth_api_signup_lambda.source_code_hash,
     ]))
   }
 
@@ -225,7 +259,7 @@ resource "aws_api_gateway_deployment" "auth" {
   }
 
   depends_on = [
-    aws_api_gateway_integration.auth_route_lambda,
+    aws_api_gateway_integration.auth_route_signup_lambda,
   ]
 }
 

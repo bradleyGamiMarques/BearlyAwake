@@ -1,5 +1,5 @@
 locals {
-  name_prefix = "bearlyawake-${var.environment_name}"
+  name_prefix = "${var.environment_name}-bearlyawake"
 
   api_domain_name = "${var.api_subdomain}.${var.root_domain_name}"
 
@@ -10,7 +10,6 @@ locals {
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
   auth_routes = {
-    "sign-up"             = "signUp"
     "confirm-sign-up"     = "confirmSignUp"
     "resend-confirmation" = "resendConfirmation"
     "sign-in"             = "signIn"
@@ -20,6 +19,16 @@ locals {
     "sign-out"            = "signOut"
   }
 
+  cognito_actions = {
+    "sign_up"             = "cognito-idp:SignUp"
+    "confirm_sign_up"     = "cognito-idp:ConfirmSignUp"
+    "resend_confirmation" = "cognito-idp:ResendConfirmationCode"
+    "sign_in"             = "cognito-idp:AdminInitiateAuth"
+    "refresh"             = "cognito-idp:AdminInitiateAuth"
+    "forgot_password"     = "cognito-idp:ForgotPassword"
+    "reset_password"      = "cognito-idp:ConfirmForgotPassword"
+    "sign_out"            = "cognito-idp:RevokeToken"
+  }
   common_tags = {
     ManagedBy   = "terraform"
     Environment = var.environment_name

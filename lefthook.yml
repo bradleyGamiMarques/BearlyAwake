@@ -10,10 +10,10 @@ colors:
 pre-commit:
   jobs:
     - name: terraform-fmt
-      run: scripts/hooks/terraform-fmt.sh
-    
+      run: shell/hooks/terraform-fmt.sh
+
     - name: tflint
-      run: scripts/hooks/tflint.sh
+      run: shell/hooks/tflint.sh
 
     - name: lint-web
       glob:
@@ -25,13 +25,23 @@ pre-commit:
         - "apps/web/**/*.{js,jsx,ts,tsx}"
       run: yarn workspace web lint
 
+    - name: golangci-lint
+      glob:
+        - "**/*.go"
+      run: shell/hooks/golangci-lint.sh
+
 pre-push:
   jobs:
     - name: terraform-validate
-      run: scripts/hooks/terraform-validate.sh
+      run: shell/hooks/terraform-validate.sh
+
+    - name: betteralign
+      run: shell/hooks/betteralign.sh
+
+    - name: go-test
+      run: shell/hooks/go-test.sh
 
 commit-msg:
   jobs:
     - name: commitlint
       run: yarn commitlint --edit {1}
-

@@ -1,5 +1,5 @@
 resource "aws_cognito_user_pool" "users" {
-  name = "${local.name_prefix}-users"
+  name = "${local.name_prefix}-user-pool"
 
   # Essentials covers password history, TOTP MFA, and email MFA.
   # Upgrade to PLUS later if threat protection / compromised-credentials check is needed.
