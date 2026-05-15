@@ -42,7 +42,7 @@ func LoadOptions(ctx context.Context) (Options, error) {
 		return Options{}, err
 	}
 
-	cfg, err := config.LoadDefaultConfig(ctx)
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(os.Getenv("AWS_REGION")))
 	if err != nil {
 		return Options{}, fmt.Errorf("load aws config: %w", err)
 	}
