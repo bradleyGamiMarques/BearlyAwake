@@ -10,10 +10,10 @@ colors:
 pre-commit:
   jobs:
     - name: terraform-fmt
-      run: scripts/hooks/terraform-fmt.sh
+      run: shell/hooks/terraform-fmt.sh
 
     - name: tflint
-      run: scripts/hooks/tflint.sh
+      run: shell/hooks/tflint.sh
 
     - name: lint-web
       glob:
@@ -28,45 +28,18 @@ pre-commit:
     - name: golangci-lint
       glob:
         - "**/*.go"
-      run: |
-        set -eo pipefail
-        echo "Running golangci-lint...🧨"
-        golangci-lint run ./...
-        echo "golangci-lint passed ✅"
-      fail_text: golangci-lint failed.💥
+      run: shell/hooks/golangci-lint.sh
 
 pre-push:
   jobs:
     - name: terraform-validate
-      run: scripts/hooks/terraform-validate.sh
+      run: shell/hooks/terraform-validate.sh
 
-    - name: go-betteralign
-      run: |
-        set -eo pipefail
-        echo "Running betteralign...🧨"
-        go list ./... | grep -v node_modules | xargs betteralign
-        echo "betteralign passed ✅"
-      fail_text: |
-        betteralign reported misaligned struct(s) above.💥
-
-        Do NOT blindly run `betteralign -fix` — reordering fields can break:
-          - positional struct literals (use named fields everywhere first)
-          - binary serialization (encoding/gob, custom encoders)
-          - reflection-based code that depends on field order
-
-        To inspect the suggested change without writing:
-          betteralign -fix -diff <package-path>
-
-        To apply after reviewing and re-running tests:
-          betteralign -fix <package-path> && go test ./...
+    - name: betteralign
+      run: shell/hooks/betteralign.sh
 
     - name: go-test
-      run: |
-        set -eo pipefail
-        echo "Running go test...🧨"
-        go list ./... | grep -v node_modules | xargs go test
-        echo "go test passed ✅"
-      fail_text: go test failed.💥
+      run: shell/hooks/go-test.sh
 
 commit-msg:
   jobs:
