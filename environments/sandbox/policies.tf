@@ -16,8 +16,8 @@ module "lambda_assume_role" {
   ]
 }
 
-# Least Privilege Policy Document Generation
-module "lambda_cognito_least_privilege_policy_documents" {
+# Cognito action policy — one statement per Lambda, scoped to this user pool.
+module "lambda_cognito_policy_documents" {
   source   = "../../modules/iam_policy_document"
   for_each = local.cognito_actions
 
@@ -26,13 +26,19 @@ module "lambda_cognito_least_privilege_policy_documents" {
       effect    = "Allow"
       actions   = [each.value]
       resources = [aws_cognito_user_pool.users.arn]
-    },
+    }
+  ]
+}
+
+# CloudWatch Logs policy — scoped to each Lambda's own log group.
+module "lambda_cloudwatch_policy_documents" {
+  source   = "../../modules/iam_policy_document"
+  for_each = local.cognito_actions
+
+  statements = [
     {
-      effect = "Allow"
-      actions = [
-        "logs:CreateLogStream",
-        "logs:PutLogEvents"
-      ]
+      effect    = "Allow"
+      actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
       resources = ["${aws_cloudwatch_log_group.lambda_cognito[each.key].arn}:*"]
     }
   ]
@@ -41,11 +47,17 @@ module "lambda_cognito_least_privilege_policy_documents" {
 resource "aws_iam_role_policy" "lambda_cognito" {
   for_each = local.cognito_actions
 
-  # Dynamically naming each policy (e.g., "cognito-sign-up-permission")
-  name = "cognito-${replace(each.key, "_", "-")}-permission"
-  role = aws_iam_role.lambda_cognito[each.key].id
+  name   = "cognito-${replace(each.key, "_", "-")}-permission"
+  role   = aws_iam_role.lambda_cognito[each.key].id
+  policy = module.lambda_cognito_policy_documents[each.key].json
+}
 
-  policy = module.lambda_cognito_least_privilege_policy_documents[each.key].json
+resource "aws_iam_role_policy" "lambda_cloudwatch" {
+  for_each = local.cognito_actions
+
+  name   = "cloudwatch-${replace(each.key, "_", "-")}-permission"
+  role   = aws_iam_role.lambda_cognito[each.key].id
+  policy = module.lambda_cloudwatch_policy_documents[each.key].json
 }
 
 

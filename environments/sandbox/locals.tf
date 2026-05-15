@@ -1,5 +1,5 @@
 locals {
-  name_prefix = "bearlyawake-${var.environment_name}"
+  name_prefix = "${var.environment_name}-bearlyawake"
 
   api_domain_name = "${var.api_subdomain}.${var.root_domain_name}"
 
@@ -10,7 +10,6 @@ locals {
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
   auth_routes = {
-    "sign-up"             = "signUp"
     "confirm-sign-up"     = "confirmSignUp"
     "resend-confirmation" = "resendConfirmation"
     "sign-in"             = "signIn"

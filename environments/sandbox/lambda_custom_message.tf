@@ -16,7 +16,7 @@ module "custom_message_lambda_assume_role_policy" {
 }
 
 resource "aws_iam_role" "custom_message_lambda" {
-  name               = "${local.name_prefix}-custom-message"
+  name               = "${local.name_prefix}-custom-message-role"
   assume_role_policy = module.custom_message_lambda_assume_role_policy.json
   tags               = local.common_tags
 }
