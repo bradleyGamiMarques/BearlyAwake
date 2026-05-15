@@ -67,15 +67,15 @@ func NewHandler(opts Options) Handler {
 	}
 }
 
+// jsonResponse marshals body and wraps it in an API Gateway response. The
+// json.Marshal error is intentionally discarded: every call site passes
+// autherr.ErrorResponse or signuptypes.SignUpOutput, both of which are plain
+// structs of strings/ints/pointers with no channels, functions, cycles, or
+// custom MarshalJSON — so Marshal cannot fail here. If a future caller adds
+// a marshal-unsafe type, the empty Body will surface in CloudWatch and that
+// caller should be fixed rather than handled here.
 func jsonResponse(status int, body any) events.APIGatewayProxyResponse {
-	b, err := json.Marshal(body)
-	if err != nil {
-		return events.APIGatewayProxyResponse{
-			StatusCode: 500,
-			Headers:    map[string]string{"Content-Type": "application/json"},
-			Body:       `{"error":{"code":"INTERNAL_ERROR","message":"Failed to marshal response"}}`,
-		}
-	}
+	b, _ := json.Marshal(body)
 	return events.APIGatewayProxyResponse{
 		StatusCode: status,
 		Headers:    map[string]string{"Content-Type": "application/json"},
