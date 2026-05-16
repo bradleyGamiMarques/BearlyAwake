@@ -72,5 +72,13 @@ export default {
       'never',
       ['sentence-case', 'start-case', 'pascal-case', 'upper-case'],
     ],
+
+    /**
+     * Require a blank line between the body and any footer (e.g. the
+     * Co-Authored-By trailer). config-conventional defaults this to
+     * warning; we want it to fail the commit so trailers always get
+     * picked up cleanly by GitHub's "Co-authored by" attribution.
+     */
+    'footer-leading-blank': [2, 'always'],
   },
 };
