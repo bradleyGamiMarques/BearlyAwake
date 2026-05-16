@@ -49,6 +49,16 @@ export const createSession = async (tokens: AuthTokens): Promise<void> => {
   const store = await cookies();
   const ttlSeconds = tokens.ExpiresIn ?? AUTH_ACCESS_TTL_SECONDS;
   const accessExpiresAt = new Date(Date.now() + ttlSeconds * 1000);
+  // auth_id and auth_refresh share an expiration that matches the
+  // refresh token's lifetime. The id cookie's job is to carry the
+  // cognito:username claim for the Edge proxy's proactive-refresh
+  // path — without it, an idle user whose access token has lapsed
+  // loses the username and gets bounced to /login even though
+  // auth_refresh is still valid. The id token's own `exp` claim
+  // (60 min, set by Cognito) still ages out cryptographically; the
+  // cookie just persists long enough for the proxy to read the
+  // claims and trigger a refresh.
+  const longLivedExpiresAt = new Date(Date.now() + AUTH_REFRESH_TTL_MS);
 
   store.set(AUTH_ACCESS_COOKIE, tokens.AccessToken, {
     ...AUTH_COOKIE_OPTS,
@@ -56,11 +66,11 @@ export const createSession = async (tokens: AuthTokens): Promise<void> => {
   });
   store.set(AUTH_ID_COOKIE, tokens.IdToken, {
     ...AUTH_COOKIE_OPTS,
-    expires: accessExpiresAt,
+    expires: longLivedExpiresAt,
   });
   store.set(AUTH_REFRESH_COOKIE, tokens.RefreshToken, {
     ...AUTH_COOKIE_OPTS,
-    expires: new Date(Date.now() + AUTH_REFRESH_TTL_MS),
+    expires: longLivedExpiresAt,
   });
 };
 

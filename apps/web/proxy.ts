@@ -25,6 +25,7 @@ import {
   AUTH_COOKIE_OPTS,
   AUTH_ID_COOKIE,
   AUTH_REFRESH_COOKIE,
+  AUTH_REFRESH_TTL_MS,
 } from './lib/auth-cookies';
 import { decideRefresh } from './lib/auth-refresh';
 import { apiBaseUrl } from './lib/env';
@@ -96,6 +97,12 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   const ttlSeconds = tokens.ExpiresIn ?? AUTH_ACCESS_TTL_SECONDS;
   const accessExpiresAt = new Date(Date.now() + ttlSeconds * 1000);
+  // auth_id outlives the access token so an idle user whose access
+  // cookie has lapsed still has their cognito:username claim on the
+  // next visit — without it, the proxy can't compute SECRET_HASH and
+  // they bounce to /login despite a valid auth_refresh. Matches the
+  // expiration createSession sets on first sign-in (see session.ts).
+  const idExpiresAt = new Date(Date.now() + AUTH_REFRESH_TTL_MS);
 
   const response = NextResponse.next();
   response.cookies.set(AUTH_ACCESS_COOKIE, tokens.AccessToken, {
@@ -104,7 +111,7 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
   });
   response.cookies.set(AUTH_ID_COOKIE, tokens.IdToken, {
     ...AUTH_COOKIE_OPTS,
-    expires: accessExpiresAt,
+    expires: idExpiresAt,
   });
   return response;
 };
