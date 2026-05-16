@@ -10,7 +10,6 @@ locals {
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
   auth_routes = {
-    "confirm-sign-up"     = "confirmSignUp"
     "resend-confirmation" = "resendConfirmation"
     "sign-in"             = "signIn"
     "forgot-password"     = "forgotPassword"
