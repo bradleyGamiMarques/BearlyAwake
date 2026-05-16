@@ -6,6 +6,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
 
+	"github.com/bradleyGamiMarques/BearlyAwake/internal/cognitosecret"
 	confirmsignuptypes "github.com/bradleyGamiMarques/BearlyAwake/internal/confirmsignup/types"
 )
 
@@ -18,6 +19,7 @@ import (
 func ConfirmSignUp(ctx context.Context, opts Options, in confirmsignuptypes.ConfirmSignUpInput) (confirmsignuptypes.ConfirmSignUpOutput, error) {
 	_, err := opts.Cognito.ConfirmSignUp(ctx, &cognitoidentityprovider.ConfirmSignUpInput{
 		ClientId:         aws.String(opts.ClientID),
+		SecretHash:       opts.secretHash(aws.ToString(in.Email)),
 		Username:         in.Email,
 		ConfirmationCode: in.Code,
 	})
@@ -25,4 +27,15 @@ func ConfirmSignUp(ctx context.Context, opts Options, in confirmsignuptypes.Conf
 		return confirmsignuptypes.ConfirmSignUpOutput{}, err
 	}
 	return confirmsignuptypes.ConfirmSignUpOutput{}, nil
+}
+
+// secretHash returns the SECRET_HASH pointer Cognito expects on every
+// credentialed call, or nil when no client secret is loaded. The nil
+// result is load-bearing: a public client must omit the field entirely.
+func (o Options) secretHash(username string) *string {
+	if o.ClientSecret == "" {
+		return nil
+	}
+	h := cognitosecret.Hash(username, o.ClientID, o.ClientSecret)
+	return &h
 }
