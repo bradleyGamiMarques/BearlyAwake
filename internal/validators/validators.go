@@ -1,4 +1,4 @@
-package confirmsignup
+package validators
 
 import "regexp"
 
@@ -16,10 +16,10 @@ var emailPattern = regexp.MustCompile(
 		`(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$`,
 )
 
-// isValidEmail reports whether s is a syntactically valid email address.
+// IsValidEmail reports whether s is a syntactically valid email address.
 // Belt-and-suspenders: API Gateway's request validator already enforces
 // format = "email", but a per-handler check lets us return a specific
 // INVALID_EMAIL code if that validation is ever loosened or bypassed.
-func isValidEmail(s string) bool {
+func IsValidEmail(s string) bool {
 	return emailPattern.MatchString(s)
 }

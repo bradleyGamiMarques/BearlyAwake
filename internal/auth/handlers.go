@@ -7,6 +7,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
+
+	"github.com/bradleyGamiMarques/BearlyAwake/internal/validators"
 )
 
 func handleSignUp(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
@@ -17,7 +19,7 @@ func handleSignUp(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Password == "" {
@@ -52,7 +54,7 @@ func handleConfirmSignUp(ctx context.Context, deps Deps, req events.APIGatewayPr
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Code == "" {
@@ -79,7 +81,7 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	if body.Email == "" {
 		return jsonError("MISSING_FIELDS", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 
@@ -105,7 +107,7 @@ func handleSignIn(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Password == "" {
@@ -144,7 +146,7 @@ func handleForgotPassword(ctx context.Context, deps Deps, req events.APIGatewayP
 	if body.Email == "" {
 		return jsonError("MISSING_FIELDS", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 
@@ -170,7 +172,7 @@ func handleResetPassword(ctx context.Context, deps Deps, req events.APIGatewayPr
 	if body.Email == "" {
 		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
 	}
-	if !isValidEmail(body.Email) {
+	if !validators.IsValidEmail(body.Email) {
 		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
 	}
 	if body.Code == "" {
