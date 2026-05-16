@@ -1,4 +1,4 @@
-package signup
+package validators
 
 import "testing"
 
@@ -28,8 +28,8 @@ func TestIsValidEmail(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got, want := isValidEmail(tc.input), tc.want; got != want {
-				t.Errorf("isValidEmail(%q) = %t, want %t", tc.input, got, want)
+			if got, want := IsValidEmail(tc.input), tc.want; got != want {
+				t.Errorf("IsValidEmail(%q) = %t, want %t", tc.input, got, want)
 			}
 		})
 	}

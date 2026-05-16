@@ -12,6 +12,7 @@ import (
 
 	"github.com/bradleyGamiMarques/BearlyAwake/internal/autherr"
 	confirmsignuptypes "github.com/bradleyGamiMarques/BearlyAwake/internal/confirmsignup/types"
+	"github.com/bradleyGamiMarques/BearlyAwake/internal/validators"
 )
 
 // responseHeadroom is the slice of the Lambda budget we reserve for
@@ -39,7 +40,7 @@ func NewHandler(opts Options) Handler {
 		if in.Email == nil {
 			return jsonError(autherr.Error{Code: confirmsignuptypes.ErrorCodeMissingEmail, Message: "Email is required.", Status: 400}), nil
 		}
-		if !isValidEmail(*in.Email) {
+		if !validators.IsValidEmail(*in.Email) {
 			return jsonError(autherr.Error{Code: confirmsignuptypes.ErrorCodeInvalidEmail, Message: "Enter a valid email address.", Status: 400}), nil
 		}
 		if in.Code == nil {
