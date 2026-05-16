@@ -115,7 +115,12 @@ resource "aws_cognito_user_pool_client" "web" {
   name         = "${local.name_prefix}-web"
   user_pool_id = aws_cognito_user_pool.users.id
 
-  generate_secret = false
+  # generate_secret is ForceNew: flipping it recreates the app client,
+  # changes client_id, and kills every active session (all users logged
+  # out on the next apply). The secret is consumed server-side only —
+  # Lambdas read it from Secrets Manager (see secrets.tf) to derive
+  # SECRET_HASH; the browser never sees it.
+  generate_secret = true
 
   explicit_auth_flows = [
     "ALLOW_ADMIN_USER_PASSWORD_AUTH",
