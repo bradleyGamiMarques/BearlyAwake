@@ -1,11 +1,9 @@
-// Pure decision logic for proactive token refresh. The middleware in
-// apps/web/middleware.ts calls decideRefresh on every matched request
-// to figure out whether the access token is close enough to expiry to
-// warrant calling /auth/refresh — without doing any I/O itself.
-//
-// Extracting the decision as a pure function keeps the middleware tiny
-// (cookie I/O + fetch) and the policy testable. Vitest exercises the
-// branches in auth-refresh.test.ts.
+// Pure decision logic for the proxy's auth-related branching. Both
+// decideRefresh (should we swap the refresh token for a fresh access
+// pair?) and hasValidSession (does this request already carry a usable
+// session?) live here so the proxy stays tiny — cookie I/O + fetch
+// only — and the policy stays testable in isolation. Vitest exercises
+// the branches in auth-refresh.test.ts.
 
 import { decodeJwt } from 'jose';
 
@@ -60,4 +58,30 @@ export const decideRefresh = (
   if (expMs - now > AUTH_REFRESH_WINDOW_MS) return { action: 'noop' };
 
   return { action: 'refresh', refreshToken, username };
+};
+
+// hasValidSession reports whether the id token cookie carries a still-
+// valid (un-expired) session. The proxy uses this to bounce an authed
+// user away from /login — /login is statically rendered, so the check
+// can't live in the page itself. Mirrors the "usable session" notion
+// in lib/session.ts but stays on the Edge runtime (no next/headers).
+//
+// Signature verification is intentionally skipped: the token came from
+// our httpOnly cookie, which we set ourselves seconds-to-hours ago via
+// a TLS-protected response from the auth-api. The `exp` claim is the
+// thing we actually need to trust here, and Cognito's signature on the
+// surrounding JWS is what made the cookie value trustworthy in the
+// first place.
+export const hasValidSession = (
+  idToken: string | undefined,
+  now: number,
+): boolean => {
+  if (!idToken) return false;
+  try {
+    const claims = decodeJwt(idToken);
+    const exp = typeof claims.exp === 'number' ? claims.exp : 0;
+    return exp > 0 && exp * 1000 > now;
+  } catch {
+    return false;
+  }
 };
