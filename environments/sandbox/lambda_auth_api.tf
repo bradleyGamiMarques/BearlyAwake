@@ -57,6 +57,26 @@ resource "aws_iam_role_policy" "auth_api_cognito" {
   policy = module.auth_api_cognito_policy_document.json
 }
 
+# Read the Cognito client secret at cold-start so the handler can
+# derive SECRET_HASH on every credentialed Cognito call.
+module "auth_api_secretsmanager_policy_document" {
+  source = "../../modules/iam_policy_document"
+
+  statements = [
+    {
+      effect    = "Allow"
+      actions   = ["secretsmanager:GetSecretValue"]
+      resources = [aws_secretsmanager_secret.cognito_client.arn]
+    }
+  ]
+}
+
+resource "aws_iam_role_policy" "auth_api_secretsmanager" {
+  name   = "${local.name_prefix}-read-secretsmanager-cognito-client-secret-auth-api-permission"
+  role   = aws_iam_role.auth_api_lambda.id
+  policy = module.auth_api_secretsmanager_policy_document.json
+}
+
 data "archive_file" "auth_api" {
   type        = "zip"
   source_file = "${path.module}/../../dist/auth-api/bootstrap"
@@ -76,8 +96,9 @@ resource "aws_lambda_function" "auth_api" {
 
   environment {
     variables = {
-      USER_POOL_ID = aws_cognito_user_pool.users.id
-      CLIENT_ID    = aws_cognito_user_pool_client.web.id
+      USER_POOL_ID      = aws_cognito_user_pool.users.id
+      CLIENT_ID         = aws_cognito_user_pool_client.web.id
+      CLIENT_SECRET_ARN = aws_secretsmanager_secret.cognito_client.arn
     }
   }
 
