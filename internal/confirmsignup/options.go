@@ -30,26 +30,28 @@ type cognitoConfirmSignUpAPI interface {
 // re-reads env vars or rebuilds the AWS config.
 //
 // CLIENT_ID is a non-secret identifier; reading it from a Lambda env var
-// is fine. ClientSecret, when populated, is the confidential
-// app-client secret fetched from Secrets Manager at cold-start via
-// CLIENT_SECRET_ARN. While that env var is unset (the rollout window
-// before generate_secret flips on the user pool client), ClientSecret
-// stays empty and ConfirmSignUp does not send SECRET_HASH.
+// is fine. ClientSecret is the confidential app-client secret fetched
+// from Secrets Manager at cold-start via CLIENT_SECRET_ARN — the app
+// client is permanently confidential, so the field is always populated
+// and ConfirmSignUp always sends SECRET_HASH.
 type Options struct {
 	Cognito      cognitoConfirmSignUpAPI
 	ClientID     string
 	ClientSecret string
 }
 
-// LoadOptions runs once at Lambda init. CLIENT_ID is read through
-// requiredEnv so we get a clear per-variable error if it's missing.
-// CLIENT_SECRET_ARN is intentionally optional during the SECRET_HASH
-// rollout: when set, the secret is fetched from Secrets Manager and
-// ConfirmSignUp sends SECRET_HASH; when unset, the Lambda runs in
-// public-client mode. A follow-up PR will make CLIENT_SECRET_ARN
-// required once the Cognito app client is confidential.
+// LoadOptions runs once at Lambda init. Each required env var is read
+// through requiredEnv so we get a clear per-variable error if one is
+// missing. CLIENT_SECRET_ARN is required: the app client is
+// confidential, and a Lambda that started without it would fail every
+// ConfirmSignUp call with "Unable to verify secret hash for client …".
+// Fail loudly at cold-start instead.
 func LoadOptions(ctx context.Context) (Options, error) {
 	clientID, err := requiredEnv("CLIENT_ID")
+	if err != nil {
+		return Options{}, err
+	}
+	secretARN, err := requiredEnv("CLIENT_SECRET_ARN")
 	if err != nil {
 		return Options{}, err
 	}
@@ -59,20 +61,16 @@ func LoadOptions(ctx context.Context) (Options, error) {
 		return Options{}, fmt.Errorf("load aws config: %w", err)
 	}
 
-	opts := Options{
-		Cognito:  cognitoidentityprovider.NewFromConfig(cfg),
-		ClientID: clientID,
+	secret, err := cognitosecret.Fetch(ctx, secretsmanager.NewFromConfig(cfg), secretARN)
+	if err != nil {
+		return Options{}, err
 	}
 
-	if secretARN := strings.TrimSpace(os.Getenv("CLIENT_SECRET_ARN")); secretARN != "" {
-		secret, err := cognitosecret.Fetch(ctx, secretsmanager.NewFromConfig(cfg), secretARN)
-		if err != nil {
-			return Options{}, err
-		}
-		opts.ClientSecret = secret
-	}
-
-	return opts, nil
+	return Options{
+		Cognito:      cognitoidentityprovider.NewFromConfig(cfg),
+		ClientID:     clientID,
+		ClientSecret: secret,
+	}, nil
 }
 
 // requiredEnv reads an env var that must be set, trimming whitespace and

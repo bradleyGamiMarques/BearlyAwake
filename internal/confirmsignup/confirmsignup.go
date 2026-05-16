@@ -30,12 +30,8 @@ func ConfirmSignUp(ctx context.Context, opts Options, in confirmsignuptypes.Conf
 }
 
 // secretHash returns the SECRET_HASH pointer Cognito expects on every
-// credentialed call, or nil when no client secret is loaded. The nil
-// result is load-bearing: a public client must omit the field entirely.
+// credentialed call.
 func (o Options) secretHash(username string) *string {
-	if o.ClientSecret == "" {
-		return nil
-	}
 	h := cognitosecret.Hash(username, o.ClientID, o.ClientSecret)
 	return &h
 }
