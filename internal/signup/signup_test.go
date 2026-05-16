@@ -67,15 +67,15 @@ func TestNewHandler_Success(t *testing.T) {
 		Body: `{"email":"user@example.com","password":"superSecretPassword123!"}`,
 	})
 	if err != nil {
-		t.Fatalf("handler returned error: %v", err)
+		t.Fatalf("handler returned error %v", err)
 	}
 	if got, want := resp.StatusCode, 200; got != want {
-		t.Fatalf("StatusCode = %d, want %d; body: %s", got, want, resp.Body)
+		t.Fatalf("StatusCode = %d, want %d; body %s", got, want, resp.Body)
 	}
 
 	var out signuptypes.SignUpOutput
 	if err := json.Unmarshal([]byte(resp.Body), &out); err != nil {
-		t.Fatalf("decode body: %v", err)
+		t.Fatalf("decode body %v", err)
 	}
 	if got, want := aws.ToString(out.UserSub), "a1b2c3d4-5678-90ab-cdef-TEST11111"; got != want {
 		t.Errorf("UserSub = %q, want %q", got, want)
@@ -116,7 +116,7 @@ func TestNewHandler_ValidationErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockCognito{
 				SignUpFn: func(context.Context, *cognitoidentityprovider.SignUpInput) (*cognitoidentityprovider.SignUpOutput, error) {
-					t.Fatalf("SignUp should not be called when validation fails (body: %s)", tc.body)
+					t.Fatalf("SignUp should not be called when validation fails body %s", tc.body)
 					return nil, nil
 				},
 			}
@@ -124,7 +124,7 @@ func TestNewHandler_ValidationErrors(t *testing.T) {
 
 			resp, err := h(context.Background(), events.APIGatewayProxyRequest{Body: tc.body})
 			if err != nil {
-				t.Errorf("handler returned error: %v", err)
+				t.Errorf("handler returned error %v", err)
 				return
 			}
 			if got, want := resp.StatusCode, 400; got != want {
@@ -134,7 +134,7 @@ func TestNewHandler_ValidationErrors(t *testing.T) {
 
 			var envelope autherr.ErrorResponse
 			if err := json.Unmarshal([]byte(resp.Body), &envelope); err != nil {
-				t.Errorf("json.Unmarshal(resp.Body) = %v; body: %s", err, resp.Body)
+				t.Errorf("json.Unmarshal(resp.Body) = %v body = %s", err, resp.Body)
 				return
 			}
 			if got, want := envelope.Error.Code, tc.wantCode; got != want {
@@ -222,17 +222,17 @@ func TestNewHandler_CognitoErrorMapping(t *testing.T) {
 
 			resp, err := h(context.Background(), events.APIGatewayProxyRequest{Body: body, Resource: "/auth/sign-up"})
 			if err != nil {
-				t.Errorf("handler returned error: %v", err)
+				t.Errorf("handler returned error %v", err)
 				return
 			}
 			if got, want := resp.StatusCode, tc.wantStatus; got != want {
-				t.Errorf("StatusCode = %d, want %d; body: %s", got, want, resp.Body)
+				t.Errorf("StatusCode = %d, want %d, body %s", got, want, resp.Body)
 				return
 			}
 
 			var envelope autherr.ErrorResponse
 			if err := json.Unmarshal([]byte(resp.Body), &envelope); err != nil {
-				t.Errorf("json.Unmarshal(resp.Body) = %v; body: %s", err, resp.Body)
+				t.Errorf("json.Unmarshal(resp.Body) = %v body %s", err, resp.Body)
 				return
 			}
 			if got, want := envelope.Error.Code, tc.wantCode; got != want {
@@ -273,7 +273,7 @@ func TestNewHandler_AppliesResponseHeadroom(t *testing.T) {
 	if _, err := h(ctx, events.APIGatewayProxyRequest{
 		Body: `{"email":"user@example.com","password":"superSecretPassword123!"}`,
 	}); err != nil {
-		t.Fatalf("handler returned error: %v", err)
+		t.Fatalf("handler returned error %v", err)
 	}
 
 	if !observedOk {
