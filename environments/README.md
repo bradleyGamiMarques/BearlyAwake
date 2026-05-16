@@ -32,7 +32,7 @@ Use this environment to deploy Terraform resources that are truly global, such a
 ### Back-End
 Changes to the back-end are done via the /cmd directory. Define the Go code for AWS lambda functions and other compute here.
 
-Business logic for the /cmd directory lives in the /internal/<packagename> directories
+Business logic for the /cmd directory lives in the /internal/< packagename > directories
 
 ## Required tools
 
