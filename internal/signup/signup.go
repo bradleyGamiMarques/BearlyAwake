@@ -32,6 +32,7 @@ func SignUp(ctx context.Context, opts Options, in signuptypes.SignUpInput) (sign
 	return signuptypes.SignUpOutput{
 		UserSub:             out.UserSub,
 		CodeDeliveryDetails: out.CodeDeliveryDetails,
+		Session:             out.Session,
 		UserConfirmed:       out.UserConfirmed,
 	}, nil
 }

@@ -284,6 +284,67 @@ func TestNewHandler_SendsSecretHash(t *testing.T) {
 	}
 }
 
+// TestNewHandler_PassesSessionToCognito: when the request body
+// includes a "session" string (the auth-chain handle returned by
+// /auth/sign-up), the handler must pass it through to the SDK's
+// ConfirmSignUpInput.Session field so Cognito treats the call as the
+// second leg of the post-sign-up auto-sign-in chain.
+func TestNewHandler_PassesSessionToCognito(t *testing.T) {
+	const wantSession = "test-signup-session-abcdefghij"
+
+	var observedSession *string
+	mock := &mockCognito{
+		ConfirmSignUpFn: func(_ context.Context, in *cognitoidentityprovider.ConfirmSignUpInput) (*cognitoidentityprovider.ConfirmSignUpOutput, error) {
+			observedSession = in.Session
+			return &cognitoidentityprovider.ConfirmSignUpOutput{}, nil
+		},
+	}
+	h := newHandlerWithMock(mock)
+
+	if _, err := h(context.Background(), events.APIGatewayProxyRequest{
+		Body: `{"email":"user@example.com","code":"123456","session":"test-signup-session-abcdefghij"}`,
+	}); err != nil {
+		t.Fatalf("handler returned error %v", err)
+	}
+	if got, want := aws.ToString(observedSession), wantSession; got != want {
+		t.Errorf("SDK Session = %q, want %q", got, want)
+	}
+}
+
+// TestNewHandler_RoundTripsResponseSession: when Cognito returns a
+// Session in ConfirmSignUpOutput, the handler must include it
+// verbatim in the JSON response body so the frontend can hand it to
+// the auto-sign-in Lambda's InitiateAuth(USER_AUTH) call.
+func TestNewHandler_RoundTripsResponseSession(t *testing.T) {
+	const wantSession = "test-confirm-session-zyxwvutsrqponml"
+	mock := &mockCognito{
+		ConfirmSignUpFn: func(context.Context, *cognitoidentityprovider.ConfirmSignUpInput) (*cognitoidentityprovider.ConfirmSignUpOutput, error) {
+			return &cognitoidentityprovider.ConfirmSignUpOutput{
+				Session: aws.String(wantSession),
+			}, nil
+		},
+	}
+	h := newHandlerWithMock(mock)
+
+	resp, err := h(context.Background(), events.APIGatewayProxyRequest{
+		Body: `{"email":"user@example.com","code":"123456"}`,
+	})
+	if err != nil {
+		t.Fatalf("handler returned error %v", err)
+	}
+	if got, want := resp.StatusCode, 200; got != want {
+		t.Fatalf("StatusCode = %d, want %d body %s", got, want, resp.Body)
+	}
+
+	var out confirmsignuptypes.ConfirmSignUpOutput
+	if err := json.Unmarshal([]byte(resp.Body), &out); err != nil {
+		t.Fatalf("decode body %v", err)
+	}
+	if got, want := aws.ToString(out.Session), wantSession; got != want {
+		t.Errorf("Session = %q, want %q", got, want)
+	}
+}
+
 // TestNewHandler_AppliesResponseHeadroom: the handler must derive a
 // shorter deadline from the inherited Lambda context, reserving
 // responseHeadroom so the response path completes before the runtime

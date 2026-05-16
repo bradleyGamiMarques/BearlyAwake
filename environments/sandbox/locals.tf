@@ -23,6 +23,7 @@ locals {
     "confirm_sign_up"     = "cognito-idp:ConfirmSignUp"
     "resend_confirmation" = "cognito-idp:ResendConfirmationCode"
     "sign_in"             = "cognito-idp:AdminInitiateAuth"
+    "auto_sign_in"        = "cognito-idp:AdminInitiateAuth"
     "refresh"             = "cognito-idp:AdminInitiateAuth"
     "forgot_password"     = "cognito-idp:ForgotPassword"
     "reset_password"      = "cognito-idp:ConfirmForgotPassword"

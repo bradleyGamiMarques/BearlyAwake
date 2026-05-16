@@ -19,12 +19,21 @@ resource "aws_cognito_user_pool" "users" {
     case_sensitive = false
   }
 
-  # Explicitly opt into PASSWORD as the only first-factor sign-in method.
-  # Stops Cognito from silently allowing future factors. Add "WEB_AUTHN"
-  # here when passkey enrollment UI ships; "EMAIL_OTP" / "SMS_OTP" if we
-  # ever want passwordless sign-in.
+  # Allowed first-auth factors for the USER_AUTH flow.
+  #
+  # PASSWORD covers normal sign-in (the regular sign-in form). EMAIL_OTP
+  # is here exclusively to enable the post-sign-up auto-sign-in chain:
+  # SignUp → ConfirmSignUp → InitiateAuth(USER_AUTH, Session). Cognito
+  # treats the just-verified OTP from ConfirmSignUp as the first-auth
+  # factor in that chain, so EMAIL_OTP has to be allowed for it to work.
+  # The web app does NOT offer EMAIL_OTP as a user-facing sign-in option;
+  # the regular sign-in form only collects email + password and hits the
+  # ADMIN_USER_PASSWORD_AUTH flow.
+  #
+  # Add "WEB_AUTHN" here when passkey enrollment UI ships; add "SMS_OTP"
+  # if SMS-based factors are ever introduced.
   sign_in_policy {
-    allowed_first_auth_factors = ["PASSWORD"]
+    allowed_first_auth_factors = ["PASSWORD", "EMAIL_OTP"]
   }
 
   # Optional MFA: users may enroll TOTP and/or email codes. Sign-in responses
@@ -122,9 +131,15 @@ resource "aws_cognito_user_pool_client" "web" {
   # SECRET_HASH; the browser never sees it.
   generate_secret = true
 
+  # ALLOW_USER_AUTH unlocks the choice-based USER_AUTH flow on this app
+  # client. Used exclusively by the auto-sign-in Lambda
+  # (InitiateAuth(AuthFlow=USER_AUTH, Session=…)) to convert the
+  # post-ConfirmSignUp Session into tokens — see internal/autosignin.
+  # Without it, that call fails with UnsupportedOperationException.
   explicit_auth_flows = [
     "ALLOW_ADMIN_USER_PASSWORD_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
+    "ALLOW_USER_AUTH",
   ]
 
   prevent_user_existence_errors = "ENABLED"
