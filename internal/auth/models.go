@@ -64,6 +64,14 @@ type ResetPasswordRequest struct {
 
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token"`
+	// Username is required when the app client is confidential
+	// (CLIENT_SECRET_ARN set) because Cognito's REFRESH_TOKEN_AUTH
+	// flow only computes SECRET_HASH against the same username Cognito
+	// originally issued the tokens to. The web's Server Action will
+	// read this from the id-token cookie's cognito:username claim.
+	// Optional during the SECRET_HASH rollout window when no secret is
+	// loaded.
+	Username string `json:"username,omitempty"`
 }
 
 type RefreshResponse struct {

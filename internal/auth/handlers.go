@@ -25,9 +25,10 @@ func handleSignUp(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 	}
 
 	out, err := deps.Cognito.SignUp(ctx, &cognitoidentityprovider.SignUpInput{
-		ClientId: aws.String(deps.ClientID),
-		Username: aws.String(body.Email),
-		Password: aws.String(body.Password),
+		ClientId:   aws.String(deps.ClientID),
+		SecretHash: deps.secretHash(body.Email),
+		Username:   aws.String(body.Email),
+		Password:   aws.String(body.Password),
 		UserAttributes: []types.AttributeType{
 			{Name: aws.String("email"), Value: aws.String(body.Email)},
 		},
@@ -60,6 +61,7 @@ func handleConfirmSignUp(ctx context.Context, deps Deps, req events.APIGatewayPr
 
 	_, err := deps.Cognito.ConfirmSignUp(ctx, &cognitoidentityprovider.ConfirmSignUpInput{
 		ClientId:         aws.String(deps.ClientID),
+		SecretHash:       deps.secretHash(body.Email),
 		Username:         aws.String(body.Email),
 		ConfirmationCode: aws.String(body.Code),
 	})
@@ -82,8 +84,9 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	}
 
 	out, err := deps.Cognito.ResendConfirmationCode(ctx, &cognitoidentityprovider.ResendConfirmationCodeInput{
-		ClientId: aws.String(deps.ClientID),
-		Username: aws.String(body.Email),
+		ClientId:   aws.String(deps.ClientID),
+		SecretHash: deps.secretHash(body.Email),
+		Username:   aws.String(body.Email),
 	})
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
@@ -109,14 +112,17 @@ func handleSignIn(ctx context.Context, deps Deps, req events.APIGatewayProxyRequ
 		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
 	}
 
+	authParams := map[string]string{
+		"USERNAME": body.Email,
+		"PASSWORD": body.Password,
+	}
+	deps.addSecretHash(authParams, body.Email)
+
 	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		UserPoolId: aws.String(deps.UserPoolID),
-		ClientId:   aws.String(deps.ClientID),
-		AuthFlow:   types.AuthFlowTypeAdminUserPasswordAuth,
-		AuthParameters: map[string]string{
-			"USERNAME": body.Email,
-			"PASSWORD": body.Password,
-		},
+		UserPoolId:     aws.String(deps.UserPoolID),
+		ClientId:       aws.String(deps.ClientID),
+		AuthFlow:       types.AuthFlowTypeAdminUserPasswordAuth,
+		AuthParameters: authParams,
 	})
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
@@ -143,8 +149,9 @@ func handleForgotPassword(ctx context.Context, deps Deps, req events.APIGatewayP
 	}
 
 	out, err := deps.Cognito.ForgotPassword(ctx, &cognitoidentityprovider.ForgotPasswordInput{
-		ClientId: aws.String(deps.ClientID),
-		Username: aws.String(body.Email),
+		ClientId:   aws.String(deps.ClientID),
+		SecretHash: deps.secretHash(body.Email),
+		Username:   aws.String(body.Email),
 	})
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
@@ -175,6 +182,7 @@ func handleResetPassword(ctx context.Context, deps Deps, req events.APIGatewayPr
 
 	_, err := deps.Cognito.ConfirmForgotPassword(ctx, &cognitoidentityprovider.ConfirmForgotPasswordInput{
 		ClientId:         aws.String(deps.ClientID),
+		SecretHash:       deps.secretHash(body.Email),
 		Username:         aws.String(body.Email),
 		ConfirmationCode: aws.String(body.Code),
 		Password:         aws.String(body.NewPassword),
@@ -191,16 +199,29 @@ func handleRefresh(ctx context.Context, deps Deps, req events.APIGatewayProxyReq
 		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
 	}
 	if body.RefreshToken == "" {
-		return jsonError("MISSING_FIELDS", "refresh_token is required.", 400), nil
+		return jsonError("MISSING_REFRESH_TOKEN", "refresh_token is required.", 400), nil
+	}
+	if deps.ClientSecret != "" && body.Username == "" {
+		// Confidential client refresh requires USERNAME alongside the
+		// REFRESH_TOKEN so SECRET_HASH can be derived from the same
+		// username Cognito issued the tokens to. The web's Server
+		// Action reads cognito:username from the id-token cookie.
+		return jsonError("MISSING_USERNAME", "username is required to refresh against a confidential client.", 400), nil
+	}
+
+	authParams := map[string]string{
+		"REFRESH_TOKEN": body.RefreshToken,
+	}
+	if deps.ClientSecret != "" {
+		authParams["USERNAME"] = body.Username
+		deps.addSecretHash(authParams, body.Username)
 	}
 
 	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		UserPoolId: aws.String(deps.UserPoolID),
-		ClientId:   aws.String(deps.ClientID),
-		AuthFlow:   types.AuthFlowTypeRefreshTokenAuth,
-		AuthParameters: map[string]string{
-			"REFRESH_TOKEN": body.RefreshToken,
-		},
+		UserPoolId:     aws.String(deps.UserPoolID),
+		ClientId:       aws.String(deps.ClientID),
+		AuthFlow:       types.AuthFlowTypeRefreshTokenAuth,
+		AuthParameters: authParams,
 	})
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
@@ -228,10 +249,19 @@ func handleSignOut(ctx context.Context, deps Deps, req events.APIGatewayProxyReq
 		return jsonError("MISSING_FIELDS", "refresh_token is required.", 400), nil
 	}
 
-	_, err := deps.Cognito.RevokeToken(ctx, &cognitoidentityprovider.RevokeTokenInput{
+	revokeInput := &cognitoidentityprovider.RevokeTokenInput{
 		ClientId: aws.String(deps.ClientID),
 		Token:    aws.String(body.RefreshToken),
-	})
+	}
+	// RevokeToken on a confidential client requires the client to
+	// authenticate via ClientSecret; on a public client the field must
+	// stay nil. Mirrors the SECRET_HASH-vs-no-SECRET_HASH conditional
+	// used by every other call here.
+	if deps.ClientSecret != "" {
+		revokeInput.ClientSecret = aws.String(deps.ClientSecret)
+	}
+
+	_, err := deps.Cognito.RevokeToken(ctx, revokeInput)
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
 	cognitoidptypes "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
 	"github.com/bradleyGamiMarques/BearlyAwake/internal/autherr"
+	"github.com/bradleyGamiMarques/BearlyAwake/internal/cognitosecret"
 
 	confirmsignuptypes "github.com/bradleyGamiMarques/BearlyAwake/internal/confirmsignup/types"
 )
@@ -239,6 +240,81 @@ func TestNewHandler_CognitoErrorMapping(t *testing.T) {
 				t.Errorf("error.Message = %q, want %q", got, want)
 			}
 		}
+	}
+}
+
+// TestNewHandler_SecretHashWiring proves the ConfirmSignUp call
+// carries the SECRET_HASH Cognito expects from a confidential app
+// client, and omits it entirely when no secret is loaded.
+//
+// During the rollout window before generate_secret flips on the user
+// pool client, CLIENT_SECRET_ARN is unset and Options.ClientSecret is
+// empty. In that mode SecretHash must be nil on the SDK input —
+// Cognito rejects SECRET_HASH on a public client. Once the secret is
+// loaded every credentialed call must send
+// base64(HMAC-SHA256(clientSecret, username + clientID)). The expected
+// value is recomputed via cognitosecret.Hash rather than hardcoded
+// because cognitosecret.Hash is itself pinned against an
+// openssl-derived vector in internal/cognitosecret/secret_test.go, so
+// chaining off it confirms the wiring uses the same algorithm without
+// duplicating the test vector.
+func TestNewHandler_SecretHashWiring(t *testing.T) {
+	const (
+		clientID = "5lb8cms2a7di4fntltest11111"
+		email    = "user@example.com"
+		secret   = "swordfish"
+		body     = `{"email":"user@example.com","code":"123456"}`
+	)
+
+	cases := []struct {
+		name           string
+		clientSecret   string
+		wantSecretHash *string
+	}{
+		{
+			name:           "no secret loaded leaves SecretHash nil",
+			clientSecret:   "",
+			wantSecretHash: nil,
+		},
+		{
+			name:           "secret loaded sends SECRET_HASH",
+			clientSecret:   secret,
+			wantSecretHash: aws.String(cognitosecret.Hash(email, clientID, secret)),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mock := &mockCognito{
+				ConfirmSignUpFn: func(_ context.Context, in *cognitoidentityprovider.ConfirmSignUpInput) (*cognitoidentityprovider.ConfirmSignUpOutput, error) {
+					switch {
+					case tc.wantSecretHash == nil && in.SecretHash != nil:
+						t.Errorf("SecretHash = %q, want nil", aws.ToString(in.SecretHash))
+					case tc.wantSecretHash != nil && in.SecretHash == nil:
+						t.Errorf("SecretHash = nil, want %q", aws.ToString(tc.wantSecretHash))
+					case tc.wantSecretHash != nil && in.SecretHash != nil:
+						if got, want := aws.ToString(in.SecretHash), aws.ToString(tc.wantSecretHash); got != want {
+							t.Errorf("SecretHash = %q, want %q", got, want)
+						}
+					}
+					return &cognitoidentityprovider.ConfirmSignUpOutput{}, nil
+				},
+			}
+
+			h := NewHandler(Options{
+				Cognito:      mock,
+				ClientID:     clientID,
+				ClientSecret: tc.clientSecret,
+			})
+
+			resp, err := h(context.Background(), events.APIGatewayProxyRequest{Body: body})
+			if err != nil {
+				t.Fatalf("handler returned error %v", err)
+			}
+			if got, want := resp.StatusCode, 200; got != want {
+				t.Fatalf("StatusCode = %d, want %d body %s", got, want, resp.Body)
+			}
+		})
 	}
 }
 
