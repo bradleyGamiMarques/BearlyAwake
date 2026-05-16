@@ -201,21 +201,20 @@ func handleRefresh(ctx context.Context, deps Deps, req events.APIGatewayProxyReq
 	if body.RefreshToken == "" {
 		return jsonError("MISSING_REFRESH_TOKEN", "refresh_token is required.", 400), nil
 	}
-	if deps.ClientSecret != "" && body.Username == "" {
-		// Confidential client refresh requires USERNAME alongside the
-		// REFRESH_TOKEN so SECRET_HASH can be derived from the same
-		// username Cognito issued the tokens to. The web's Server
-		// Action reads cognito:username from the id-token cookie.
-		return jsonError("MISSING_USERNAME", "username is required to refresh against a confidential client.", 400), nil
+	if body.Username == "" {
+		// The app client is confidential, so REFRESH_TOKEN_AUTH must
+		// carry USERNAME alongside the refresh token — Cognito derives
+		// SECRET_HASH against the same username it originally issued
+		// the tokens to. The web's Server Action reads
+		// cognito:username from the id-token cookie.
+		return jsonError("MISSING_USERNAME", "username is required.", 400), nil
 	}
 
 	authParams := map[string]string{
 		"REFRESH_TOKEN": body.RefreshToken,
+		"USERNAME":      body.Username,
 	}
-	if deps.ClientSecret != "" {
-		authParams["USERNAME"] = body.Username
-		deps.addSecretHash(authParams, body.Username)
-	}
+	deps.addSecretHash(authParams, body.Username)
 
 	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
 		UserPoolId:     aws.String(deps.UserPoolID),
@@ -249,19 +248,14 @@ func handleSignOut(ctx context.Context, deps Deps, req events.APIGatewayProxyReq
 		return jsonError("MISSING_FIELDS", "refresh_token is required.", 400), nil
 	}
 
-	revokeInput := &cognitoidentityprovider.RevokeTokenInput{
-		ClientId: aws.String(deps.ClientID),
-		Token:    aws.String(body.RefreshToken),
-	}
 	// RevokeToken on a confidential client requires the client to
-	// authenticate via ClientSecret; on a public client the field must
-	// stay nil. Mirrors the SECRET_HASH-vs-no-SECRET_HASH conditional
-	// used by every other call here.
-	if deps.ClientSecret != "" {
-		revokeInput.ClientSecret = aws.String(deps.ClientSecret)
-	}
-
-	_, err := deps.Cognito.RevokeToken(ctx, revokeInput)
+	// authenticate via ClientSecret. The app client is permanently
+	// confidential, so this field is always set.
+	_, err := deps.Cognito.RevokeToken(ctx, &cognitoidentityprovider.RevokeTokenInput{
+		ClientId:     aws.String(deps.ClientID),
+		ClientSecret: aws.String(deps.ClientSecret),
+		Token:        aws.String(body.RefreshToken),
+	})
 	if err != nil {
 		return events.APIGatewayProxyResponse{}, err
 	}
