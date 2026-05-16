@@ -74,6 +74,16 @@ export default {
     ],
 
     /**
+     * Require a blank line between the subject and the body. Pairs
+     * with footer-leading-blank: without this rule, a mashed-together
+     * commit (no blank lines anywhere) slips through because git's
+     * trailer parser fails to detect the Co-Authored-By line as a
+     * trailer, so footer-leading-blank never fires. Together the two
+     * rules enforce the canonical Conventional Commits shape end-to-end.
+     */
+    'body-leading-blank': [2, 'always'],
+
+    /**
      * Require a blank line between the body and any footer (e.g. the
      * Co-Authored-By trailer). config-conventional defaults this to
      * warning; we want it to fail the commit so trailers always get
