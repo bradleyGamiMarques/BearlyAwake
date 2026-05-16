@@ -41,6 +41,9 @@ pre-push:
     - name: go-test
       run: shell/hooks/go-test.sh
 
+    - name: vitest
+      run: shell/hooks/vitest.sh
+
 commit-msg:
   jobs:
     - name: commitlint

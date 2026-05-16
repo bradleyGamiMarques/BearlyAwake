@@ -4,27 +4,24 @@
 // don't add any application-level encryption on top — Cognito tokens are
 // already JWS (RFC 7515 signed) and httpOnly cookies prevent JS access in
 // the browser. jose is used only for decodeJwt to peek at the id_token's
-// sub + email claims (no signature verification — we trust the cookie path
-// since we just got these from Cognito ourselves seconds ago).
+// sub + email + cognito:username claims (no signature verification — we
+// trust the cookie path since we just got these from Cognito ourselves
+// seconds ago).
+//
+// Cookie names, options, and TTLs live in auth-cookies.ts so the
+// Edge-runtime middleware can share them — see that file for why.
 
 import { cookies } from 'next/headers';
 import { decodeJwt } from 'jose';
 
-const ACCESS_TOKEN_COOKIE = 'auth_access';
-const ID_TOKEN_COOKIE = 'auth_id';
-const REFRESH_TOKEN_COOKIE = 'auth_refresh';
-
-// Cognito access/id tokens default to 60 min; refresh defaults to 30 days
-// per the App Client config in environments/sandbox/cognito.tf.
-const DEFAULT_ACCESS_TTL_SECONDS = 60 * 60;
-const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-const COOKIE_OPTS = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax' as const,
-  path: '/',
-};
+import {
+  AUTH_ACCESS_COOKIE,
+  AUTH_ACCESS_TTL_SECONDS,
+  AUTH_COOKIE_OPTS,
+  AUTH_ID_COOKIE,
+  AUTH_REFRESH_COOKIE,
+  AUTH_REFRESH_TTL_MS,
+} from './auth-cookies';
 
 // Mirrors types.AuthenticationResultType from the Go auth-api response
 // (PascalCase fields are the SDK shape coming through unmodified).
@@ -38,49 +35,59 @@ export interface AuthTokens {
 
 export interface Session {
   userId: string;
+  // The immutable Cognito username (cognito:username claim). For our
+  // email-as-username pool this equals userId today, but extracting it
+  // explicitly keeps the refresh flow correct if the pool ever switches
+  // to non-alias usernames — Cognito's REFRESH_TOKEN_AUTH requires
+  // SECRET_HASH against this exact value.
+  username: string;
   email: string;
   expiresAt: number;
 }
 
 export const createSession = async (tokens: AuthTokens): Promise<void> => {
   const store = await cookies();
-  const ttlSeconds = tokens.ExpiresIn ?? DEFAULT_ACCESS_TTL_SECONDS;
+  const ttlSeconds = tokens.ExpiresIn ?? AUTH_ACCESS_TTL_SECONDS;
   const accessExpiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-  store.set(ACCESS_TOKEN_COOKIE, tokens.AccessToken, {
-    ...COOKIE_OPTS,
+  store.set(AUTH_ACCESS_COOKIE, tokens.AccessToken, {
+    ...AUTH_COOKIE_OPTS,
     expires: accessExpiresAt,
   });
-  store.set(ID_TOKEN_COOKIE, tokens.IdToken, {
-    ...COOKIE_OPTS,
+  store.set(AUTH_ID_COOKIE, tokens.IdToken, {
+    ...AUTH_COOKIE_OPTS,
     expires: accessExpiresAt,
   });
-  store.set(REFRESH_TOKEN_COOKIE, tokens.RefreshToken, {
-    ...COOKIE_OPTS,
-    expires: new Date(Date.now() + REFRESH_TTL_MS),
+  store.set(AUTH_REFRESH_COOKIE, tokens.RefreshToken, {
+    ...AUTH_COOKIE_OPTS,
+    expires: new Date(Date.now() + AUTH_REFRESH_TTL_MS),
   });
 };
 
 export const deleteSession = async (): Promise<void> => {
   const store = await cookies();
-  store.delete(ACCESS_TOKEN_COOKIE);
-  store.delete(ID_TOKEN_COOKIE);
-  store.delete(REFRESH_TOKEN_COOKIE);
+  store.delete(AUTH_ACCESS_COOKIE);
+  store.delete(AUTH_ID_COOKIE);
+  store.delete(AUTH_REFRESH_COOKIE);
 };
 
 export const readSession = async (): Promise<Session | null> => {
   const store = await cookies();
-  const idToken = store.get(ID_TOKEN_COOKIE)?.value;
+  const idToken = store.get(AUTH_ID_COOKIE)?.value;
   if (!idToken) return null;
 
   try {
     const claims = decodeJwt(idToken);
     const sub = typeof claims.sub === 'string' ? claims.sub : null;
+    const username =
+      typeof claims['cognito:username'] === 'string'
+        ? claims['cognito:username']
+        : null;
     const email = typeof claims.email === 'string' ? claims.email : null;
     const exp = typeof claims.exp === 'number' ? claims.exp : 0;
 
-    if (!sub || !email) return null;
-    return { userId: sub, email, expiresAt: exp * 1000 };
+    if (!sub || !username || !email) return null;
+    return { userId: sub, username, email, expiresAt: exp * 1000 };
   } catch {
     return null;
   }
@@ -88,5 +95,5 @@ export const readSession = async (): Promise<Session | null> => {
 
 export const getRefreshToken = async (): Promise<string | null> => {
   const store = await cookies();
-  return store.get(REFRESH_TOKEN_COOKIE)?.value ?? null;
+  return store.get(AUTH_REFRESH_COOKIE)?.value ?? null;
 };
