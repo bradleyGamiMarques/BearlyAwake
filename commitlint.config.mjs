@@ -85,9 +85,14 @@ export default {
 
     /**
      * Require a blank line between the body and any footer (e.g. the
-     * Co-Authored-By trailer). config-conventional defaults this to
-     * warning; we want it to fail the commit so trailers always get
-     * picked up cleanly by GitHub's "Co-authored by" attribution.
+     * Co-Authored-By trailer). Best-effort — the conventional-commits
+     * parser only recognizes a footer when there's already a blank
+     * line above it, so a trailer glued directly to the body absorbs
+     * into the body and this rule does not fire. body-leading-blank
+     * above is the real defense against the common mashed-together
+     * mistake; this rule fails the rarer cases where the parser does
+     * recognize a trailer (typically multi-paragraph commits) so they
+     * fail outright instead of warning silently.
      */
     'footer-leading-blank': [2, 'always'],
   },
