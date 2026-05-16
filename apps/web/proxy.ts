@@ -1,0 +1,119 @@
+// Proactive session refresh. Runs on every matched request, before
+// the page or Server Action sees it, so users don't get bounced to
+// /login every 60 minutes despite holding a valid 30-day refresh
+// token in their auth_refresh cookie.
+//
+// The decision (refresh-or-not) lives in lib/auth-refresh.ts as a
+// pure function so the policy is testable in isolation. This file
+// does the I/O: read cookies, ask the auth-api to swap the refresh
+// token for a fresh access+id pair, write the new cookies.
+//
+// Cognito's REFRESH_TOKEN_AUTH does not rotate the refresh token, so
+// we only update the two short-lived cookies. The 30-day
+// auth_refresh cookie keeps its expiration.
+//
+// File convention note: as of Next.js 16 this lives in proxy.ts (the
+// former middleware.ts convention is deprecated). The handler runs
+// on the Edge runtime — no next/headers, no Node-only APIs;
+// process.env and fetch are fine.
+
+import { NextResponse, type NextRequest } from 'next/server';
+
+import {
+  AUTH_ACCESS_COOKIE,
+  AUTH_ACCESS_TTL_SECONDS,
+  AUTH_COOKIE_OPTS,
+  AUTH_ID_COOKIE,
+  AUTH_REFRESH_COOKIE,
+} from './lib/auth-cookies';
+import { decideRefresh } from './lib/auth-refresh';
+import { apiBaseUrl } from './lib/env';
+
+interface RefreshResponseBody {
+  authentication_result?: {
+    AccessToken?: string;
+    IdToken?: string;
+    ExpiresIn?: number;
+  };
+}
+
+export const proxy = async (request: NextRequest): Promise<NextResponse> => {
+  const idToken = request.cookies.get(AUTH_ID_COOKIE)?.value;
+  const refreshToken = request.cookies.get(AUTH_REFRESH_COOKIE)?.value;
+
+  const decision = decideRefresh(idToken, refreshToken, Date.now());
+  if (decision.action === 'noop') {
+    return NextResponse.next();
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${apiBaseUrl}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refresh_token: decision.refreshToken,
+        username: decision.username,
+      }),
+      cache: 'no-store',
+    });
+  } catch (err) {
+    // Network blip etc. Let the request through with current cookies;
+    // the next request will try again. Infra errors don't leak to the
+    // user (memory: feedback_infra_errors_dont_leak_to_users) — log
+    // for developers via the Edge runtime's console.
+    console.error('[proxy] refresh fetch failed', err);
+    return NextResponse.next();
+  }
+
+  if (!res.ok) {
+    // 401/403 means the refresh token itself is no longer valid
+    // (revoked, expired, user deleted, app client rotated). Clear all
+    // auth cookies so the next request sees a clean unauthenticated
+    // state — Server Actions / pages will redirect to /login on their
+    // own. This implements the "clear session on refresh failure"
+    // follow-up tracked in project memory.
+    if (res.status === 401 || res.status === 403) {
+      const response = NextResponse.next();
+      response.cookies.delete(AUTH_ACCESS_COOKIE);
+      response.cookies.delete(AUTH_ID_COOKIE);
+      response.cookies.delete(AUTH_REFRESH_COOKIE);
+      return response;
+    }
+    // 5xx / 429 / anything else: transient. Let the request through
+    // with current cookies and retry on the next matched request.
+    console.error(`[proxy] refresh returned ${res.status}`);
+    return NextResponse.next();
+  }
+
+  const data = (await res.json().catch(() => ({}))) as RefreshResponseBody;
+  const tokens = data.authentication_result;
+
+  if (!tokens?.AccessToken || !tokens?.IdToken) {
+    console.error('[proxy] refresh response missing tokens');
+    return NextResponse.next();
+  }
+
+  const ttlSeconds = tokens.ExpiresIn ?? AUTH_ACCESS_TTL_SECONDS;
+  const accessExpiresAt = new Date(Date.now() + ttlSeconds * 1000);
+
+  const response = NextResponse.next();
+  response.cookies.set(AUTH_ACCESS_COOKIE, tokens.AccessToken, {
+    ...AUTH_COOKIE_OPTS,
+    expires: accessExpiresAt,
+  });
+  response.cookies.set(AUTH_ID_COOKIE, tokens.IdToken, {
+    ...AUTH_COOKIE_OPTS,
+    expires: accessExpiresAt,
+  });
+  return response;
+};
+
+// Skip Next.js internal asset paths and the favicon — every other
+// route gets refresh evaluation. decideRefresh returns 'noop' for
+// requests without cookies (e.g. an anonymous visitor hitting the
+// landing page), so unauthenticated traffic pays only the cost of
+// a single cookie read.
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+};
