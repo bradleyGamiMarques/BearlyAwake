@@ -28,9 +28,13 @@ type AutoSignInInput struct {
 // ChallengeName + Session + ChallengeParameters instead; the frontend
 // surfaces a "MFA not supported here" error in that branch until MFA UI
 // ships.
+//
+// Field order is GC-friendly (pointer-bearing fields first, the
+// string-typed ChallengeName last) so the runtime's pointer-scan
+// stops before the string's length word — see betteralign.
 type AutoSignInOutput struct {
-	ChallengeName        cognitoidptypes.ChallengeNameType         `json:"challenge_name,omitempty"`
 	AuthenticationResult *cognitoidptypes.AuthenticationResultType `json:"authentication_result,omitempty"`
 	Session              *string                                   `json:"session,omitempty"`
 	ChallengeParameters  map[string]string                         `json:"challenge_parameters,omitempty"`
+	ChallengeName        cognitoidptypes.ChallengeNameType         `json:"challenge_name,omitempty"`
 }
