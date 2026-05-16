@@ -72,5 +72,28 @@ export default {
       'never',
       ['sentence-case', 'start-case', 'pascal-case', 'upper-case'],
     ],
+
+    /**
+     * Require a blank line between the subject and the body. Pairs
+     * with footer-leading-blank: without this rule, a mashed-together
+     * commit (no blank lines anywhere) slips through because git's
+     * trailer parser fails to detect the Co-Authored-By line as a
+     * trailer, so footer-leading-blank never fires. Together the two
+     * rules enforce the canonical Conventional Commits shape end-to-end.
+     */
+    'body-leading-blank': [2, 'always'],
+
+    /**
+     * Require a blank line between the body and any footer (e.g. the
+     * Co-Authored-By trailer). Best-effort — the conventional-commits
+     * parser only recognizes a footer when there's already a blank
+     * line above it, so a trailer glued directly to the body absorbs
+     * into the body and this rule does not fire. body-leading-blank
+     * above is the real defense against the common mashed-together
+     * mistake; this rule fails the rarer cases where the parser does
+     * recognize a trailer (typically multi-paragraph commits) so they
+     * fail outright instead of warning silently.
+     */
+    'footer-leading-blank': [2, 'always'],
   },
 };
