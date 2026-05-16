@@ -20,13 +20,20 @@ Use the Pre-production environment as the stable version of code before deployin
 
 ### Production
 ⚠️ Changes here will affect production resources in AWS ⚠️
-This is the infra that backs our production applications. Ensure everything has gone through the Sandbox, and Pre-Production stages before making changes here. Make sure that tests have been written for changes.
+
+
+This is the infra that backs our production applications. 
+
+Ensure everything has gone through the Sandbox, and Pre-Production stages before making changes here. Make sure that tests have been written for changes.
 
 ### Global
 Use this environment to deploy Terraform resources that are truly global, such as the GitHub OIDC provider, API Gateway account settings, and shared Route 53 records.
 
 ### Back-End
 Changes to the back-end are done via the /cmd directory. Define the Go code for AWS lambda functions and other compute here.
+
+Business logic for the /cmd directory lives in the /internal/<packagename> directories
+
 ## Required tools
 
 - AWS CLI
