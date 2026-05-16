@@ -1,12 +1,23 @@
-// Proactive session refresh. Runs on every matched request, before
-// the page or Server Action sees it, so users don't get bounced to
-// /login every 60 minutes despite holding a valid 30-day refresh
-// token in their auth_refresh cookie.
+// Edge-runtime handler for two intertwined auth concerns:
 //
-// The decision (refresh-or-not) lives in lib/auth-refresh.ts as a
-// pure function so the policy is testable in isolation. This file
-// does the I/O: read cookies, ask the auth-api to swap the refresh
-// token for a fresh access+id pair, write the new cookies.
+//   1. Proactive session refresh — runs on every matched request so
+//      users don't get bounced to /login every 60 minutes despite
+//      holding a valid 30-day refresh token in their auth_refresh
+//      cookie.
+//
+//   2. /login redirect — an already-authed user hitting /login gets
+//      sent to '/'. /login is statically rendered (see
+//      app/login/page.tsx), so this can't live in the page itself.
+//      The check happens after refresh resolution so a user with a
+//      stale access but valid refresh is silently re-authed and
+//      bounced, instead of being shown a sign-in form they don't
+//      need.
+//
+// The decision logic (refresh-or-not, has-valid-session) lives in
+// lib/auth-refresh.ts as pure functions so the policy is testable
+// in isolation. This file does the I/O: read cookies, ask the
+// auth-api to swap the refresh token for a fresh access+id pair,
+// write the new cookies, and pick redirect-vs-passthrough.
 //
 // Cognito's REFRESH_TOKEN_AUTH does not rotate the refresh token, so
 // we only update the two short-lived cookies. The 30-day
@@ -27,7 +38,7 @@ import {
   AUTH_REFRESH_COOKIE,
   AUTH_REFRESH_TTL_MS,
 } from './lib/auth-cookies';
-import { decideRefresh } from './lib/auth-refresh';
+import { decideRefresh, hasValidSession } from './lib/auth-refresh';
 import { apiBaseUrl } from './lib/env';
 
 interface RefreshResponseBody {
@@ -41,9 +52,18 @@ interface RefreshResponseBody {
 export const proxy = async (request: NextRequest): Promise<NextResponse> => {
   const idToken = request.cookies.get(AUTH_ID_COOKIE)?.value;
   const refreshToken = request.cookies.get(AUTH_REFRESH_COOKIE)?.value;
+  const isLoginPath = request.nextUrl.pathname === '/login';
+  const now = Date.now();
+  const redirectHome = (): NextResponse =>
+    NextResponse.redirect(new URL('/', request.url));
 
-  const decision = decideRefresh(idToken, refreshToken, Date.now());
+  const decision = decideRefresh(idToken, refreshToken, now);
   if (decision.action === 'noop') {
+    // No refresh needed. If the user is already authed and is on
+    // /login, bounce them home; otherwise pass through.
+    if (isLoginPath && hasValidSession(idToken, now)) {
+      return redirectHome();
+    }
     return NextResponse.next();
   }
 
@@ -96,15 +116,19 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
   }
 
   const ttlSeconds = tokens.ExpiresIn ?? AUTH_ACCESS_TTL_SECONDS;
-  const accessExpiresAt = new Date(Date.now() + ttlSeconds * 1000);
+  const accessExpiresAt = new Date(now + ttlSeconds * 1000);
   // auth_id outlives the access token so an idle user whose access
   // cookie has lapsed still has their cognito:username claim on the
   // next visit — without it, the proxy can't compute SECRET_HASH and
   // they bounce to /login despite a valid auth_refresh. Matches the
   // expiration createSession sets on first sign-in (see session.ts).
-  const idExpiresAt = new Date(Date.now() + AUTH_REFRESH_TTL_MS);
+  const idExpiresAt = new Date(now + AUTH_REFRESH_TTL_MS);
 
-  const response = NextResponse.next();
+  // Refresh succeeded, so the request is now authed. If they were
+  // heading to /login, bounce them to '/' — and carry the fresh
+  // cookies on the redirect response so the follow-up request to '/'
+  // doesn't re-run the same refresh.
+  const response = isLoginPath ? redirectHome() : NextResponse.next();
   response.cookies.set(AUTH_ACCESS_COOKIE, tokens.AccessToken, {
     ...AUTH_COOKIE_OPTS,
     expires: accessExpiresAt,
@@ -122,5 +146,7 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 // landing page), so unauthenticated traffic pays only the cost of
 // a single cookie read.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+  ],
 };

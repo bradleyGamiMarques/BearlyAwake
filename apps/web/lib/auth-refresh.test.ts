@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { AUTH_REFRESH_WINDOW_MS } from './auth-cookies';
-import { decideRefresh } from './auth-refresh';
+import { decideRefresh, hasValidSession } from './auth-refresh';
 
 // Hand-construct an id-token-shaped JWS so we exercise the same
 // decodeJwt path the production middleware uses. jose.decodeJwt does
 // not verify signatures, so any signature segment works — `signature`
 // keeps the intent visible.
 const makeIdToken = (payload: Record<string, unknown>): string => {
-  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'RS256', typ: 'JWT' }),
+  ).toString('base64url');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   return `${header}.${body}.signature`;
 };
@@ -112,5 +114,69 @@ describe('decideRefresh', () => {
       refreshToken: 'refresh-token-xyz',
       username: 'a1b2c3d4',
     });
+  });
+});
+
+describe('hasValidSession', () => {
+  it('returns false when the id token cookie is missing', () => {
+    const got = hasValidSession(undefined, NOW);
+    const want = false;
+    expect(got).toBe(want);
+  });
+
+  it('returns false when the id token is malformed', () => {
+    const idToken = 'not-a-jwt';
+    const got = hasValidSession(idToken, NOW);
+    const want = false;
+    expect(got).toBe(want);
+  });
+
+  it('returns false when the exp claim is missing', () => {
+    const idToken = makeIdToken({
+      'cognito:username': 'a1b2c3d4',
+    });
+    const got = hasValidSession(idToken, NOW);
+    const want = false;
+    expect(got).toBe(want);
+  });
+
+  it('returns false when the exp claim is not a number', () => {
+    const idToken = makeIdToken({
+      'cognito:username': 'a1b2c3d4',
+      exp: 'not-a-number',
+    });
+    const got = hasValidSession(idToken, NOW);
+    const want = false;
+    expect(got).toBe(want);
+  });
+
+  it('returns false when the id token has already expired', () => {
+    const idToken = makeIdToken({
+      'cognito:username': 'a1b2c3d4',
+      exp: Math.floor((NOW - 2 * 60 * 1000) / 1000),
+    });
+    const got = hasValidSession(idToken, NOW);
+    const want = false;
+    expect(got).toBe(want);
+  });
+
+  it('returns true when the id token has a future exp', () => {
+    const idToken = makeIdToken({
+      'cognito:username': 'a1b2c3d4',
+      exp: Math.floor((NOW + ONE_HOUR) / 1000),
+    });
+    const got = hasValidSession(idToken, NOW);
+    const want = true;
+    expect(got).toBe(want);
+  });
+
+  it('returns false at exactly the exp boundary', () => {
+    const idToken = makeIdToken({
+      'cognito:username': 'a1b2c3d4',
+      exp: Math.floor(NOW / 1000),
+    });
+    const got = hasValidSession(idToken, NOW);
+    const want = false;
+    expect(got).toBe(want);
   });
 });
