@@ -12,6 +12,17 @@ export const AUTH_ACCESS_COOKIE = 'auth_access';
 export const AUTH_ID_COOKIE = 'auth_id';
 export const AUTH_REFRESH_COOKIE = 'auth_refresh';
 
+// Short-lived bridge cookie set by signUpAction and consumed (then
+// deleted) by confirmSignUpAction to chain post-sign-up auto-sign-in.
+// httpOnly so the Cognito Session value never reaches client-side JS —
+// the only paths that touch it are Server Actions running on the
+// server. TTL matches Cognito's auth_session_validity (3 minutes per
+// the user pool client in environments/sandbox/cognito.tf); after that
+// the auto-sign-in chain expires and the user gets bounced to /sign-in
+// with the account already confirmed.
+export const AUTH_SIGNUP_SESSION_COOKIE = 'auth_signup_session';
+export const AUTH_SIGNUP_SESSION_TTL_SECONDS = 3 * 60;
+
 // Cognito's defaults per the app client config in
 // environments/sandbox/cognito.tf: 60-minute access/id tokens,
 // 30-day refresh tokens.

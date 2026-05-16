@@ -15,8 +15,15 @@ type SignUpInput struct {
 
 // SignUpOutput is the 200 response body. CodeDeliveryDetails passes through
 // the SDK shape verbatim so we're not re-modelling Cognito's response.
+//
+// Session is the post-sign-up auth-chain handle Cognito returns. The
+// frontend forwards it to /auth/confirm-sign-up; Cognito then treats the
+// just-delivered verification code as the primary auth factor and the
+// follow-up InitiateAuth(USER_AUTH, Session) can mint tokens without a
+// separate password round-trip.
 type SignUpOutput struct {
 	UserSub             *string                                  `json:"user_sub"`
 	CodeDeliveryDetails *cognitoidptypes.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
+	Session             *string                                  `json:"session,omitempty"`
 	UserConfirmed       bool                                     `json:"user_confirmed"`
 }

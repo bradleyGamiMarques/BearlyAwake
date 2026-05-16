@@ -12,9 +12,15 @@
 // so the UI can highlight the exact input that failed instead of showing
 // a generic "all required" message.
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { ApiError, apiPost } from './api-client';
+import {
+  AUTH_COOKIE_OPTS,
+  AUTH_SIGNUP_SESSION_COOKIE,
+  AUTH_SIGNUP_SESSION_TTL_SECONDS,
+} from './auth-cookies';
 import {
   type AuthTokens,
   createSession,
@@ -49,6 +55,12 @@ const errorFrom = (err: unknown): AuthActionResult => {
 interface SignUpResponseBody {
   user_sub?: string;
   user_confirmed?: boolean;
+  // Cognito returns a Session here that the chained ConfirmSignUp +
+  // InitiateAuth(USER_AUTH) calls accept as the post-sign-up auth
+  // chain handle. The action stashes it in an httpOnly cookie so the
+  // value never reaches client-side JS — confirmSignUpAction reads
+  // and deletes the cookie when the user submits their OTP.
+  session?: string;
 }
 
 export const signUpAction = async (
@@ -62,12 +74,34 @@ export const signUpAction = async (
   if (!password) return fieldError('MISSING_PASSWORD', 'Password is required.');
 
   try {
-    await apiPost<SignUpResponseBody>('/auth/sign-up', { email, password });
+    const response = await apiPost<SignUpResponseBody>('/auth/sign-up', {
+      email,
+      password,
+    });
+    if (response.session) {
+      const store = await cookies();
+      store.set(AUTH_SIGNUP_SESSION_COOKIE, response.session, {
+        ...AUTH_COOKIE_OPTS,
+        maxAge: AUTH_SIGNUP_SESSION_TTL_SECONDS,
+      });
+    }
     return { ok: true, email };
   } catch (err) {
     return errorFrom(err);
   }
 };
+
+interface ConfirmSignUpResponseBody {
+  // Cognito returns a second Session after ConfirmSignUp succeeds —
+  // pass it to InitiateAuth(USER_AUTH) to mint tokens without a
+  // password round-trip.
+  session?: string;
+}
+
+interface AutoSignInResponseBody {
+  authentication_result?: AuthTokens;
+  challenge_name?: string;
+}
 
 export const confirmSignUpAction = async (
   _prev: AuthActionResult,
@@ -79,12 +113,61 @@ export const confirmSignUpAction = async (
   if (!email) return fieldError('MISSING_EMAIL', 'Email is required.');
   if (!code) return fieldError('MISSING_CODE', 'Confirmation code is required.');
 
+  // Pull the post-sign-up Session out of the bridge cookie and drop the
+  // cookie immediately — it's single-use either way. A missing cookie
+  // (direct navigation to /confirm, or TTL expiry) just skips
+  // auto-sign-in and falls back to the existing "go to /sign-in"
+  // behavior.
+  const store = await cookies();
+  const signUpSession = store.get(AUTH_SIGNUP_SESSION_COOKIE)?.value;
+  store.delete(AUTH_SIGNUP_SESSION_COOKIE);
+
+  let confirmResponse: ConfirmSignUpResponseBody;
   try {
-    await apiPost<Record<string, never>>('/auth/confirm-sign-up', { email, code });
-    return { ok: true, email };
+    confirmResponse = await apiPost<ConfirmSignUpResponseBody>(
+      '/auth/confirm-sign-up',
+      { email, code, ...(signUpSession ? { session: signUpSession } : {}) },
+    );
   } catch (err) {
     return errorFrom(err);
   }
+
+  // No chain available — either no session was supplied or the
+  // backend didn't return one. Account is confirmed; fall back to the
+  // pre-auto-sign-in behavior and let the panel navigate to /sign-in.
+  if (!confirmResponse.session) {
+    return { ok: true, email };
+  }
+
+  let autoSignInResponse: AutoSignInResponseBody;
+  try {
+    autoSignInResponse = await apiPost<AutoSignInResponseBody>(
+      '/auth/auto-sign-in',
+      { email, session: confirmResponse.session },
+    );
+  } catch {
+    // Auto-sign-in is best-effort. If it fails (network blip, Cognito
+    // rejected the session, USER_AUTH misconfigured) we don't surface
+    // the error: the account is confirmed and the user signs in
+    // manually. Logging is left to the auto-sign-in Lambda's
+    // CloudWatch.
+    return { ok: true, email };
+  }
+
+  // MFA challenge: the pool is configured for optional MFA but the UI
+  // doesn't yet support the challenge → response flow. Fall back so
+  // the user can sign in manually.
+  if (autoSignInResponse.challenge_name) {
+    return { ok: true, email };
+  }
+  if (!autoSignInResponse.authentication_result?.AccessToken) {
+    return { ok: true, email };
+  }
+
+  await createSession(autoSignInResponse.authentication_result);
+  // redirect throws NEXT_REDIRECT; must be outside try/catch so we
+  // don't swallow the framework error.
+  redirect('/');
 };
 
 export const resendConfirmationAction = async (
