@@ -99,45 +99,6 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	}), nil
 }
 
-func handleSignIn(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	var body SignInRequest
-	if err := parseBody(req, &body); err != nil {
-		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
-	}
-	if body.Email == "" {
-		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
-	}
-	if !validators.IsValidEmail(body.Email) {
-		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
-	}
-	if body.Password == "" {
-		return jsonError("MISSING_PASSWORD", "Password is required.", 400), nil
-	}
-
-	authParams := map[string]string{
-		"USERNAME": body.Email,
-		"PASSWORD": body.Password,
-	}
-	deps.addSecretHash(authParams, body.Email)
-
-	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		UserPoolId:     aws.String(deps.UserPoolID),
-		ClientId:       aws.String(deps.ClientID),
-		AuthFlow:       types.AuthFlowTypeAdminUserPasswordAuth,
-		AuthParameters: authParams,
-	})
-	if err != nil {
-		return events.APIGatewayProxyResponse{}, err
-	}
-
-	return jsonResponse(200, SignInResponse{
-		AuthenticationResult: out.AuthenticationResult,
-		ChallengeName:        out.ChallengeName,
-		Session:              out.Session,
-		ChallengeParameters:  out.ChallengeParameters,
-	}), nil
-}
-
 func handleForgotPassword(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 	var body ForgotPasswordRequest
 	if err := parseBody(req, &body); err != nil {

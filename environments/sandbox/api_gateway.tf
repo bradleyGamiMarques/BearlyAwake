@@ -158,6 +158,13 @@ resource "aws_api_gateway_resource" "auth_route_resend_confirmation" {
   path_part   = "resend-confirmation"
 }
 
+# Dedicated resource for /auth/sign-in.
+resource "aws_api_gateway_resource" "auth_route_sign_in" {
+  rest_api_id = aws_api_gateway_rest_api.auth.id
+  parent_id   = aws_api_gateway_resource.auth.id
+  path_part   = "sign-in"
+}
+
 # Single body validator covers every method. Body-only — we don't put
 # anything in headers or query parameters that needs schema validation.
 resource "aws_api_gateway_request_validator" "body" {
@@ -290,6 +297,28 @@ resource "aws_api_gateway_integration" "auth_route_resend_confirmation_lambda" {
   timeout_milliseconds    = 5500
 }
 
+resource "aws_api_gateway_method" "auth_route_sign_in_post" {
+  rest_api_id          = aws_api_gateway_rest_api.auth.id
+  resource_id          = aws_api_gateway_resource.auth_route_sign_in.id
+  http_method          = "POST"
+  authorization        = "NONE"
+  operation_name       = "signIn"
+  request_validator_id = aws_api_gateway_request_validator.body.id
+  request_models = {
+    "application/json" = aws_api_gateway_model.auth_request["sign-in"].name
+  }
+}
+
+resource "aws_api_gateway_integration" "auth_route_sign_in_lambda" {
+  rest_api_id             = aws_api_gateway_rest_api.auth.id
+  resource_id             = aws_api_gateway_resource.auth_route_sign_in.id
+  http_method             = aws_api_gateway_method.auth_route_sign_in_post.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = aws_lambda_function.auth_api_sign_in_lambda.invoke_arn
+  timeout_milliseconds    = 5500
+}
+
 # AWS_PROXY integration sends the full event to the Lambda and uses the
 # Lambda's response shape directly. integration_http_method is always POST
 # for AWS_PROXY regardless of the method clients use.
@@ -353,6 +382,9 @@ resource "aws_api_gateway_deployment" "auth" {
       aws_api_gateway_resource.auth_route_resend_confirmation.id,
       aws_api_gateway_method.auth_route_resend_confirmation_post.id,
       aws_api_gateway_integration.auth_route_resend_confirmation_lambda.id,
+      aws_api_gateway_resource.auth_route_sign_in.id,
+      aws_api_gateway_method.auth_route_sign_in_post.id,
+      aws_api_gateway_integration.auth_route_sign_in_lambda.id,
       aws_api_gateway_request_validator.body.id,
       aws_api_gateway_gateway_response.bad_request_body.response_templates,
       local.auth_request_schemas,
@@ -361,6 +393,7 @@ resource "aws_api_gateway_deployment" "auth" {
       aws_lambda_function.auth_api_confirm_sign_up_lambda.source_code_hash,
       aws_lambda_function.auth_api_auto_sign_in_lambda.source_code_hash,
       aws_lambda_function.auth_api_resend_confirmation_lambda.source_code_hash,
+      aws_lambda_function.auth_api_sign_in_lambda.source_code_hash,
     ]))
   }
 
@@ -373,6 +406,7 @@ resource "aws_api_gateway_deployment" "auth" {
     aws_api_gateway_integration.auth_route_confirm_sign_up_lambda,
     aws_api_gateway_integration.auth_route_auto_sign_in_lambda,
     aws_api_gateway_integration.auth_route_resend_confirmation_lambda,
+    aws_api_gateway_integration.auth_route_sign_in_lambda,
   ]
 }
 
