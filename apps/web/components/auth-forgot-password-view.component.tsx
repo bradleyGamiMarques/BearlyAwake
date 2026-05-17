@@ -22,7 +22,7 @@ const AuthForgotPasswordView = ({
   onRequestCode,
 }: AuthForgotPasswordViewProps) => {
   const [state, formAction, isPending] = useActionState(forgotPasswordAction, initialState);
-  const { emailValid, emailFieldProps } = useAuthEmailField();
+  const { emailValid, emailFieldProps, resetEmail } = useAuthEmailField();
 
   useEffect(() => {
     if (state.ok && state.email) {
@@ -42,7 +42,14 @@ const AuthForgotPasswordView = ({
         </p>
       </div>
 
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        // React 19 auto-resets uncontrolled inputs after a <form action> runs,
+        // firing the form's reset event. Clear emailValid here so a Lambda
+        // error doesn't leave an enabled submit button above an empty field.
+        onReset={resetEmail}
+        className="flex flex-col gap-4"
+      >
         {state.error ? (
           <m.p
             role="alert"
