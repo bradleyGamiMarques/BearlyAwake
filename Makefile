@@ -14,7 +14,7 @@ build-auth-api:
 	$(BUILD) -o dist/auth-api/bootstrap ./cmd/auth-api
 
 build-custom-message:
-	$(BUILD) -o dist/custom-message/bootstrap ./cmd/custom-message
+	$(BUILD) -o dist/custommessage/bootstrap ./cmd/custommessage
 
 build-signup:
 	$(BUILD) -o dist/signup/bootstrap ./cmd/signup

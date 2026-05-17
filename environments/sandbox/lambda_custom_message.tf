@@ -30,8 +30,8 @@ resource "aws_iam_role_policy_attachment" "custom_message_lambda_basic" {
 
 data "archive_file" "custom_message" {
   type        = "zip"
-  source_file = "${path.module}/../../dist/custom-message/bootstrap"
-  output_path = "${path.module}/../../dist/custom-message/bootstrap.zip"
+  source_file = "${path.module}/../../dist/custommessage/bootstrap"
+  output_path = "${path.module}/../../dist/custommessage/bootstrap.zip"
 }
 
 resource "aws_lambda_function" "custom_message" {
