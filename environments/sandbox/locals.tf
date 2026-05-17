@@ -10,9 +10,8 @@ locals {
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
   auth_routes = {
-    "reset-password" = "resetPassword"
-    "refresh"        = "refresh"
-    "sign-out"       = "signOut"
+    "refresh"  = "refresh"
+    "sign-out" = "signOut"
   }
 
   cognito_actions = {

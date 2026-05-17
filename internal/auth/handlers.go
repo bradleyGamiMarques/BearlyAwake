@@ -99,37 +99,6 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	}), nil
 }
 
-func handleResetPassword(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	var body ResetPasswordRequest
-	if err := parseBody(req, &body); err != nil {
-		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
-	}
-	if body.Email == "" {
-		return jsonError("MISSING_EMAIL", "Email is required.", 400), nil
-	}
-	if !validators.IsValidEmail(body.Email) {
-		return jsonError("INVALID_EMAIL", "Enter a valid email address.", 400), nil
-	}
-	if body.Code == "" {
-		return jsonError("MISSING_CODE", "Confirmation code is required.", 400), nil
-	}
-	if body.NewPassword == "" {
-		return jsonError("MISSING_NEW_PASSWORD", "New password is required.", 400), nil
-	}
-
-	_, err := deps.Cognito.ConfirmForgotPassword(ctx, &cognitoidentityprovider.ConfirmForgotPasswordInput{
-		ClientId:         aws.String(deps.ClientID),
-		SecretHash:       deps.secretHash(body.Email),
-		Username:         aws.String(body.Email),
-		ConfirmationCode: aws.String(body.Code),
-		Password:         aws.String(body.NewPassword),
-	})
-	if err != nil {
-		return events.APIGatewayProxyResponse{}, err
-	}
-	return jsonResponse(200, struct{}{}), nil
-}
-
 func handleRefresh(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 	var body RefreshRequest
 	if err := parseBody(req, &body); err != nil {
