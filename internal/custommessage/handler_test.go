@@ -201,34 +201,34 @@ func TestHandler_PreservesEventFields(t *testing.T) {
 // same emailContent struct).
 func TestContentFor_KnownTriggers(t *testing.T) {
 	cases := []struct {
-		name     string
-		trigger  string
-		wantSubj string
-		wantHead string
+		name        string
+		trigger     string
+		wantSubject string
+		wantHead    string
 	}{
 		{
-			name:     "sign up",
-			trigger:  triggerSignUp,
-			wantSubj: "Confirm your BearlyAwake account",
-			wantHead: "Welcome to BearlyAwake",
+			name:        "sign up",
+			trigger:     triggerSignUp,
+			wantSubject: "Confirm your BearlyAwake account",
+			wantHead:    "Welcome to BearlyAwake",
 		},
 		{
-			name:     "resend code",
-			trigger:  triggerResendCode,
-			wantSubj: "Confirm your BearlyAwake account",
-			wantHead: "Welcome to BearlyAwake",
+			name:        "resend code",
+			trigger:     triggerResendCode,
+			wantSubject: "Confirm your BearlyAwake account",
+			wantHead:    "Welcome to BearlyAwake",
 		},
 		{
-			name:     "forgot password",
-			trigger:  triggerForgotPassword,
-			wantSubj: "Reset your BearlyAwake password",
-			wantHead: "Reset your password",
+			name:        "forgot password",
+			trigger:     triggerForgotPassword,
+			wantSubject: "Reset your BearlyAwake password",
+			wantHead:    "Reset your password",
 		},
 		{
-			name:     "authentication",
-			trigger:  triggerAuthentication,
-			wantSubj: "Sign in to BearlyAwake",
-			wantHead: "Sign in to BearlyAwake",
+			name:        "authentication",
+			trigger:     triggerAuthentication,
+			wantSubject: "Sign in to BearlyAwake",
+			wantHead:    "Sign in to BearlyAwake",
 		},
 	}
 
@@ -238,7 +238,7 @@ func TestContentFor_KnownTriggers(t *testing.T) {
 			if got, want := ok, true; got != want {
 				t.Fatalf("contentFor(%q) ok = %t, want %t", tc.trigger, got, want)
 			}
-			if got, want := content.Subject, tc.wantSubj; got != want {
+			if got, want := content.Subject, tc.wantSubject; got != want {
 				t.Errorf("Subject = %q, want %q", got, want)
 			}
 			if got, want := content.Headline, tc.wantHead; got != want {

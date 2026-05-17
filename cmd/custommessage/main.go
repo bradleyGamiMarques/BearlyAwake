@@ -1,4 +1,4 @@
-// Command custom-message is the Lambda entry point for Cognito's Custom
+// Command custommessage is the Lambda entry point for Cognito's Custom
 // Message trigger. It delegates rendering to internal/custommessage.
 package main
 
