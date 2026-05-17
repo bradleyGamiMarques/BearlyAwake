@@ -1,5 +1,6 @@
 .PHONY: build-all build-custom-message build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in build-forgot-password build-reset-password build-refresh build-sign-out clean tidy \
-        sandbox-apply sandbox-deploy sandbox-smoke
+        sandbox-apply sandbox-deploy sandbox-smoke \
+        ecr-login build-web push-web build-about push-about
 
 GOOS    := linux
 GOARCH  := arm64
@@ -7,6 +8,26 @@ LDFLAGS := -s -w
 BUILD   := CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -buildvcs=true -ldflags "$(LDFLAGS)"
 
 AWS_REGION ?= us-east-1
+
+# Container image variables. AWS_ACCOUNT_ID + IMAGE_SHA use `=`
+# (recursive) instead of `:=` (immediate) so the `aws` and `git` calls
+# only fire when the container targets actually run, not on every Make
+# parse. IMAGE_SHA is shared across both apps — same commit, same tag.
+AWS_ACCOUNT_ID    = $(shell aws sts get-caller-identity --query Account --output text)
+ECR_REGISTRY      = $(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com
+IMAGE_SHA         = $(shell git rev-parse --short HEAD)
+
+WEB_ECR_REPO     := bearlyawake-web
+WEB_ECR_URI       = $(ECR_REGISTRY)/$(WEB_ECR_REPO)
+
+ABOUT_ECR_REPO   := bearlyawake-about
+ABOUT_ECR_URI     = $(ECR_REGISTRY)/$(ABOUT_ECR_REPO)
+
+# About's static export bakes NEXT_PUBLIC_APP_URL into the build (links
+# back to the main web app), so the image is env-specific. Default
+# points at the sandbox web URL; override per env, e.g.:
+#   make push-about NEXT_PUBLIC_APP_URL=https://bearlyawake.io
+NEXT_PUBLIC_APP_URL ?= https://sandbox.bearlyawake.io
 
 build-all:  build-custom-message build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in build-forgot-password build-reset-password build-refresh build-sign-out
 
@@ -69,3 +90,48 @@ sandbox-deploy:
 # if any route returns API Gateway's raw error envelope instead of ours.
 sandbox-smoke:
 	@./shell/smoke-auth-routes.sh
+
+# Authenticate the local Docker daemon to push to ECR. Token is valid
+# for 12h; re-run if pushes start failing with 401.
+ecr-login:
+	@aws ecr get-login-password --region $(AWS_REGION) | \
+	  docker login --username AWS --password-stdin $(ECR_REGISTRY) > /dev/null
+	@echo "✅ Logged into ECR ($(AWS_REGION))"
+
+# Build the web container for ARM64 Fargate. buildx --load puts the
+# image in the local Docker engine so `push-web` can find it. Tagged
+# with the current git short SHA only — the ECR repo is IMMUTABLE so
+# pushing the same SHA twice fails; commit before re-pushing.
+build-web:
+	@docker buildx build \
+	  --platform linux/arm64 \
+	  --tag $(WEB_ECR_URI):$(IMAGE_SHA) \
+	  --file apps/web/Dockerfile \
+	  --load \
+	  .
+	@echo "✅ Built $(WEB_ECR_URI):$(IMAGE_SHA)"
+
+# Build, authenticate, and push web. ECS task def in PR C will reference
+# the SHA tag via a Terraform variable so deploys are reproducible.
+push-web: build-web ecr-login
+	@docker push $(WEB_ECR_URI):$(IMAGE_SHA)
+	@echo "✅ Pushed $(WEB_ECR_URI):$(IMAGE_SHA)"
+
+# Build the about static export wrapped in nginx for ARM64 Fargate.
+# NEXT_PUBLIC_APP_URL is baked into the build — see the variable
+# definition above for override syntax.
+build-about:
+	@docker buildx build \
+	  --platform linux/arm64 \
+	  --build-arg NEXT_PUBLIC_APP_URL=$(NEXT_PUBLIC_APP_URL) \
+	  --tag $(ABOUT_ECR_URI):$(IMAGE_SHA) \
+	  --file apps/about/Dockerfile \
+	  --load \
+	  .
+	@echo "✅ Built $(ABOUT_ECR_URI):$(IMAGE_SHA) (NEXT_PUBLIC_APP_URL=$(NEXT_PUBLIC_APP_URL))"
+
+# Build, authenticate, and push about. Same IMMUTABLE rules as web —
+# IMAGE_SHA must be unique per push.
+push-about: build-about ecr-login
+	@docker push $(ABOUT_ECR_URI):$(IMAGE_SHA)
+	@echo "✅ Pushed $(ABOUT_ECR_URI):$(IMAGE_SHA)"
