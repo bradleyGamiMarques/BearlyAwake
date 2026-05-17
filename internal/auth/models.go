@@ -31,14 +31,6 @@ type ResendConfirmationResponse struct {
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
 }
 
-type ForgotPasswordRequest struct {
-	Email string `json:"email"`
-}
-
-type ForgotPasswordResponse struct {
-	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
-}
-
 type ResetPasswordRequest struct {
 	Email       string `json:"email"`
 	Code        string `json:"code"`
