@@ -9,9 +9,7 @@ locals {
   # the affected entries. The map values become aws_api_gateway_method's
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
-  auth_routes = {
-    "sign-out" = "signOut"
-  }
+  auth_routes = {}
 
   cognito_actions = {
     "sign_up"             = "cognito-idp:SignUp"

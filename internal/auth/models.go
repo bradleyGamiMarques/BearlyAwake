@@ -31,6 +31,3 @@ type ResendConfirmationResponse struct {
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
 }
 
-type SignOutRequest struct {
-	RefreshToken string `json:"refresh_token"`
-}
