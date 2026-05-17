@@ -91,15 +91,6 @@ func (d Deps) secretHash(username string) *string {
 	return &h
 }
 
-// addSecretHash inserts SECRET_HASH into an AdminInitiateAuth
-// AuthParameters map. The map-shaped SECRET_HASH lives alongside
-// USERNAME/PASSWORD/REFRESH_TOKEN rather than as a top-level field
-// because AdminInitiateAuth funnels every flow's parameters through
-// the same string→string map.
-func (d Deps) addSecretHash(authParams map[string]string, username string) {
-	authParams["SECRET_HASH"] = cognitosecret.Hash(username, d.ClientID, d.ClientSecret)
-}
-
 // requiredEnv reads an env var that must be set, trimming whitespace and
 // returning a clear error naming the missing variable.
 func requiredEnv(name string) (string, error) {

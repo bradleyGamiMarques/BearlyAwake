@@ -31,20 +31,6 @@ type ResendConfirmationResponse struct {
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
 }
 
-type RefreshRequest struct {
-	RefreshToken string `json:"refresh_token"`
-	// Username is required: Cognito's REFRESH_TOKEN_AUTH flow on a
-	// confidential client computes SECRET_HASH against the same
-	// username Cognito originally issued the tokens to. The web's
-	// Server Action reads this from the id-token cookie's
-	// cognito:username claim.
-	Username string `json:"username"`
-}
-
-type RefreshResponse struct {
-	AuthenticationResult *types.AuthenticationResultType `json:"authentication_result"`
-}
-
 type SignOutRequest struct {
 	RefreshToken string `json:"refresh_token"`
 }
