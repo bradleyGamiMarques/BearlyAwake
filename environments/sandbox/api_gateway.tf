@@ -5,7 +5,7 @@
 # (the version API Gateway supports).
 #
 # Length and pattern constraints are sourced from Cognito itself, not from
-# the Go structs in internal/auth/models.go (those are bare strings):
+# the per-route Go wire types (those use bare strings):
 #
 #   email   minLength=5, maxLength=256 — matches the string_attribute_constraints
 #                                         block on the email schema in cognito.tf
@@ -132,15 +132,6 @@ resource "aws_api_gateway_resource" "auth" {
   path_part   = "auth"
 }
 
-# Each leaf becomes /auth/<route>. The auth-api Lambda dispatches on
-# event.Resource (e.g. "/auth/sign-up") via the routes map in handler.go.
-resource "aws_api_gateway_resource" "auth_route" {
-  for_each    = local.auth_routes
-  rest_api_id = aws_api_gateway_rest_api.auth.id
-  parent_id   = aws_api_gateway_resource.auth.id
-  path_part   = each.key
-}
-
 # Dedicated resource for /auth/sign-up.
 resource "aws_api_gateway_resource" "auth_route_signup" {
   rest_api_id = aws_api_gateway_rest_api.auth.id
@@ -234,20 +225,6 @@ resource "aws_api_gateway_model" "auth_request" {
 # tokens; the routes themselves can't require them). The request validator
 # rejects malformed bodies before the Lambda is ever invoked — see the
 # auth_request_schemas locals at the top of this file.
-resource "aws_api_gateway_method" "auth_route_post" {
-  for_each       = local.auth_routes
-  rest_api_id    = aws_api_gateway_rest_api.auth.id
-  resource_id    = aws_api_gateway_resource.auth_route[each.key].id
-  http_method    = "POST"
-  authorization  = "NONE"
-  operation_name = each.value
-
-  request_validator_id = aws_api_gateway_request_validator.body.id
-  request_models = {
-    "application/json" = aws_api_gateway_model.auth_request[each.key].name
-  }
-}
-
 resource "aws_api_gateway_method" "auth_route_signup_post" {
   rest_api_id          = aws_api_gateway_rest_api.auth.id
   resource_id          = aws_api_gateway_resource.auth_route_signup.id
@@ -446,30 +423,6 @@ resource "aws_api_gateway_integration" "auth_route_sign_out_lambda" {
   timeout_milliseconds    = 5500
 }
 
-# AWS_PROXY integration sends the full event to the Lambda and uses the
-# Lambda's response shape directly. integration_http_method is always POST
-# for AWS_PROXY regardless of the method clients use.
-resource "aws_api_gateway_integration" "auth_route_lambda" {
-  for_each                = local.auth_routes
-  rest_api_id             = aws_api_gateway_rest_api.auth.id
-  resource_id             = aws_api_gateway_resource.auth_route[each.key].id
-  http_method             = aws_api_gateway_method.auth_route_post[each.key].http_method
-  integration_http_method = "POST"
-  type                    = "AWS_PROXY"
-  uri                     = aws_lambda_function.auth_api.invoke_arn
-}
-
-# Single permission scoped to this API. /*/* covers all stages + all methods
-# under this REST API; tighter would be /sandbox/POST/auth/* but the wildcard
-# survives stage renames without churn.
-resource "aws_lambda_permission" "auth_api_apigw" {
-  statement_id  = "AllowAPIGatewayInvokeAuthAPI"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.auth_api.function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_api_gateway_rest_api.auth.execution_arn}/*/*"
-}
-
 # Hash of every routing-relevant resource. Any structural change forces
 # create_before_destroy on the deployment so the new wiring activates without
 # downtime.
@@ -494,9 +447,6 @@ resource "aws_api_gateway_deployment" "auth" {
   triggers = {
     redeploy = sha1(jsonencode([
       aws_api_gateway_resource.auth.id,
-      [for r in aws_api_gateway_resource.auth_route : r.id],
-      [for m in aws_api_gateway_method.auth_route_post : m.id],
-      [for i in aws_api_gateway_integration.auth_route_lambda : i.id],
       aws_api_gateway_resource.auth_route_signup.id,
       aws_api_gateway_method.auth_route_signup_post.id,
       aws_api_gateway_integration.auth_route_signup_lambda.id,
@@ -527,7 +477,6 @@ resource "aws_api_gateway_deployment" "auth" {
       aws_api_gateway_request_validator.body.id,
       aws_api_gateway_gateway_response.bad_request_body.response_templates,
       local.auth_request_schemas,
-      aws_lambda_function.auth_api.source_code_hash,
       aws_lambda_function.auth_api_signup_lambda.source_code_hash,
       aws_lambda_function.auth_api_confirm_sign_up_lambda.source_code_hash,
       aws_lambda_function.auth_api_auto_sign_in_lambda.source_code_hash,

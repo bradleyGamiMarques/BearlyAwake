@@ -132,17 +132,14 @@ resource "aws_cognito_user_pool_client" "web" {
   generate_secret = true
 
   # ALLOW_USER_PASSWORD_AUTH unlocks the non-admin InitiateAuth call the
-  # sign-in Lambda uses. Per-app-client flag — the admin variant
-  # (ALLOW_ADMIN_USER_PASSWORD_AUTH) doesn't enable the non-admin flow.
-  # ALLOW_ADMIN_USER_PASSWORD_AUTH stays until the monolith teardown
-  # because handleRefresh on the monolith still uses AdminInitiateAuth.
+  # sign-in Lambda uses. Per-app-client flag — the admin variant doesn't
+  # enable the non-admin flow.
   # ALLOW_USER_AUTH unlocks the choice-based USER_AUTH flow on this app
   # client. Used exclusively by the auto-sign-in Lambda
   # (InitiateAuth(AuthFlow=USER_AUTH, Session=…)) to convert the
   # post-ConfirmSignUp Session into tokens — see internal/autosignin.
   # Without it, that call fails with UnsupportedOperationException.
   explicit_auth_flows = [
-    "ALLOW_ADMIN_USER_PASSWORD_AUTH",
     "ALLOW_USER_PASSWORD_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
     "ALLOW_USER_AUTH",
