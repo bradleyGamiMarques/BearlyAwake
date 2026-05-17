@@ -529,8 +529,8 @@ resource "aws_api_gateway_method_settings" "auth" {
   }
 }
 
-# Custom domain api.bearlyawake.io (regional). Cert comes from the wildcard
-# *.bearlyawake.io provisioned in environments/global.
+# Custom domain sandbox.api.bearlyawake.io (regional). Cert comes from the
+# *.api.bearlyawake.io SAN on the wildcard cert provisioned in environments/global.
 resource "aws_api_gateway_domain_name" "api" {
   domain_name              = local.api_domain_name
   regional_certificate_arn = data.aws_acm_certificate.site_cert.arn
@@ -542,7 +542,7 @@ resource "aws_api_gateway_domain_name" "api" {
   tags = local.common_tags
 }
 
-# Maps https://api.bearlyawake.io/v1/* to the sandbox stage of the auth API.
+# Maps https://sandbox.api.bearlyawake.io/v1/* to the sandbox stage of the auth API.
 # The /v1 prefix is consumed here; the API sees /auth/sign-up etc. directly.
 resource "aws_api_gateway_base_path_mapping" "v1" {
   api_id      = aws_api_gateway_rest_api.auth.id

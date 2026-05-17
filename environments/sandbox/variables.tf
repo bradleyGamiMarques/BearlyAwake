@@ -23,9 +23,9 @@ variable "root_domain_name" {
 }
 
 variable "api_subdomain" {
-  description = "Subdomain for the auth API custom domain (combined with root_domain_name)."
+  description = "Subdomain for the auth API custom domain (combined with root_domain_name). Sandbox uses 'sandbox.api' so 'api' stays free for prod."
   type        = string
-  default     = "api"
+  default     = "sandbox.api"
 }
 
 variable "api_base_path" {

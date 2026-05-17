@@ -11,6 +11,7 @@ resource "aws_acm_certificate" "site_cert" {
     "*.${var.root_domain_name}",         # *.bearlyawake.io
     "*.preview.${var.root_domain_name}", # *.preview.bearlyawake.io
     "*.about.${var.root_domain_name}",   # *.about.bearlyawake.io
+    "*.api.${var.root_domain_name}",     # *.api.bearlyawake.io (sandbox/staging/etc.)
   ]
 
   validation_method = "DNS"
