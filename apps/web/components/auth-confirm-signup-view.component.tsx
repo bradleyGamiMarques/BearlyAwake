@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import * as m from 'motion/react-m';
 
+import { useResendCooldown } from '@/hooks/use-resend-cooldown';
 import {
   type AuthActionResult,
   confirmSignUpAction,
@@ -37,6 +38,10 @@ const AuthConfirmSignupView = ({
   // Track only completeness — the code value lives in AuthPanelOtpInput
   // and reaches the Server Action via the form's FormData on submit.
   const [codeReady, setCodeReady] = useState(false);
+
+  // Client-side gating on the resend button. Cognito enforces the real
+  // rate limit; this just stops a user from accidentally tripping it.
+  const resendCooldown = useResendCooldown();
 
   useEffect(() => {
     if (confirmState.ok) {
@@ -92,10 +97,18 @@ const AuthConfirmSignupView = ({
         </AuthActionButton>
       </form>
 
-      <form action={resendAction}>
+      <form action={resendAction} onSubmit={() => resendCooldown.trigger()}>
         <input type="hidden" name="email" defaultValue={email} />
-        <AuthActionButton type="submit" disabled={isResending} className="w-full">
-          {isResending ? 'Sending…' : 'Resend code'}
+        <AuthActionButton
+          type="submit"
+          disabled={isResending || resendCooldown.isCooling}
+          className="w-full"
+        >
+          {isResending
+            ? 'Sending…'
+            : resendCooldown.isCooling
+              ? `Resend in ${resendCooldown.remaining}s`
+              : 'Resend code'}
         </AuthActionButton>
       </form>
     </div>
