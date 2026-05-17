@@ -110,11 +110,11 @@ func TestNewHandler_ValidationErrors(t *testing.T) {
 			}
 			var envelope autherr.ErrorResponse
 			if err := json.Unmarshal([]byte(resp.Body), &envelope); err != nil {
-				t.Errorf("json.Unmarshal(resp.Body) = %v, body = %s", err, resp.Body)
+				t.Errorf("json.Unmarshal(resp.Body) = %v body %s", err, resp.Body)
 				return
 			}
 			if got, want := envelope.Error.Code, tc.wantCode; got != want {
-				t.Errorf("error.Cody = %q, want %q", got, want)
+				t.Errorf("error.Code = %q, want %q", got, want)
 			}
 		})
 	}

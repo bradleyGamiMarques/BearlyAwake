@@ -71,7 +71,7 @@ func TestNewHandler_Success(t *testing.T) {
 		t.Fatalf("handler returned error %v", err)
 	}
 	if got, want := resp.StatusCode, 200; got != want {
-		t.Fatalf("StatusCode = %d, want %d; body %s", got, want, resp.Body)
+		t.Fatalf("StatusCode = %d, want %d, body %s", got, want, resp.Body)
 	}
 
 	var out signuptypes.SignUpOutput
@@ -129,13 +129,13 @@ func TestNewHandler_ValidationErrors(t *testing.T) {
 				return
 			}
 			if got, want := resp.StatusCode, 400; got != want {
-				t.Errorf("StatusCode = %d, want %d; body: %s", got, want, resp.Body)
+				t.Errorf("StatusCode = %d, want %d, body %s", got, want, resp.Body)
 				return
 			}
 
 			var envelope autherr.ErrorResponse
 			if err := json.Unmarshal([]byte(resp.Body), &envelope); err != nil {
-				t.Errorf("json.Unmarshal(resp.Body) = %v body = %s", err, resp.Body)
+				t.Errorf("json.Unmarshal(resp.Body) = %v body %s", err, resp.Body)
 				return
 			}
 			if got, want := envelope.Error.Code, tc.wantCode; got != want {
