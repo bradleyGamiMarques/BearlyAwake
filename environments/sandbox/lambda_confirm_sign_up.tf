@@ -17,7 +17,6 @@ resource "aws_lambda_function" "auth_api_confirm_sign_up_lambda" {
 
   environment {
     variables = {
-      USER_POOL_ID      = aws_cognito_user_pool.users.id
       CLIENT_ID         = aws_cognito_user_pool_client.web.id
       CLIENT_SECRET_ARN = aws_secretsmanager_secret.cognito_client.arn
     }
