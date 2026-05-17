@@ -99,47 +99,6 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	}), nil
 }
 
-func handleRefresh(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	var body RefreshRequest
-	if err := parseBody(req, &body); err != nil {
-		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
-	}
-	if body.RefreshToken == "" {
-		return jsonError("MISSING_REFRESH_TOKEN", "refresh_token is required.", 400), nil
-	}
-	if body.Username == "" {
-		// The app client is confidential, so REFRESH_TOKEN_AUTH must
-		// carry USERNAME alongside the refresh token — Cognito derives
-		// SECRET_HASH against the same username it originally issued
-		// the tokens to. The web's Server Action reads
-		// cognito:username from the id-token cookie.
-		return jsonError("MISSING_USERNAME", "username is required.", 400), nil
-	}
-
-	authParams := map[string]string{
-		"REFRESH_TOKEN": body.RefreshToken,
-		"USERNAME":      body.Username,
-	}
-	deps.addSecretHash(authParams, body.Username)
-
-	out, err := deps.Cognito.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		UserPoolId:     aws.String(deps.UserPoolID),
-		ClientId:       aws.String(deps.ClientID),
-		AuthFlow:       types.AuthFlowTypeRefreshTokenAuth,
-		AuthParameters: authParams,
-	})
-	if err != nil {
-		return events.APIGatewayProxyResponse{}, err
-	}
-	if out.AuthenticationResult == nil {
-		return jsonError("REFRESH_FAILED", "Could not refresh session.", 401), nil
-	}
-
-	return jsonResponse(200, RefreshResponse{
-		AuthenticationResult: out.AuthenticationResult,
-	}), nil
-}
-
 // Sign-out revokes the refresh token. Access and id tokens stay valid until
 // their natural expiry (60 min) — the Server Action clears the cookies, so
 // the client can't use them, and the refresh token is dead so no new pair
