@@ -1,4 +1,4 @@
-.PHONY: build-all build-custom-message build-auth-api build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in clean tidy \
+.PHONY: build-all build-custom-message build-auth-api build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in build-forgot-password clean tidy \
         sandbox-apply sandbox-deploy sandbox-smoke
 
 GOOS    := linux
@@ -8,7 +8,7 @@ BUILD   := CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -build
 
 AWS_REGION ?= us-east-1
 
-build-all:  build-auth-api build-custom-message build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in
+build-all:  build-auth-api build-custom-message build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in build-forgot-password
 
 build-auth-api:
 	$(BUILD) -o dist/auth-api/bootstrap ./cmd/auth-api
@@ -30,6 +30,9 @@ build-resend-confirmation:
 
 build-sign-in:
 	$(BUILD) -o dist/signin/bootstrap ./cmd/signin
+
+build-forgot-password:
+	$(BUILD) -o dist/forgotpassword/bootstrap ./cmd/forgotpassword
 
 tidy:
 	go mod tidy
