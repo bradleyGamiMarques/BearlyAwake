@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -37,6 +38,24 @@ const AuthPanelOtpInput = ({
     Array<string>(length).fill(''),
   );
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // React 19 auto-resets the parent <form> after its action completes, but
+  // only touches uncontrolled inputs. The digit boxes are fully controlled
+  // by `digits` state, so without this they'd stay populated across a
+  // Lambda error — visible code over an empty hidden input is worse than
+  // making the user re-paste. Listen for the form's 'reset' event so the
+  // OTP self-heals without making the parent coordinate.
+  useEffect(() => {
+    const form = containerRef.current?.closest('form');
+    if (!form) return;
+    const handleReset = () => {
+      setDigits(Array<string>(length).fill(''));
+      onValidityChange?.(false);
+    };
+    form.addEventListener('reset', handleReset);
+    return () => form.removeEventListener('reset', handleReset);
+  }, [length, onValidityChange]);
 
   const focusInput = (index: number) => {
     const clamped = Math.max(0, Math.min(length - 1, index));
@@ -106,7 +125,7 @@ const AuthPanelOtpInput = ({
   };
 
   return (
-    <div className="font-input">
+    <div ref={containerRef} className="font-input">
       <div
         role="group"
         aria-label="Verification code"
