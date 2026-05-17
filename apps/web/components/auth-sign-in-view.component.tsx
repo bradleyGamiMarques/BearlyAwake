@@ -37,7 +37,7 @@ const AuthSignInView = ({
   onForgotPassword,
 }: AuthSignInViewProps) => {
   const [state, formAction, isPending] = useActionState(signInAction, initialState);
-  const { emailValid, emailFieldProps } = useAuthEmailField();
+  const { emailValid, emailFieldProps, resetEmail } = useAuthEmailField();
 
   // Same shape as sign-up; populated only with the keys in
   // SIGN_IN_PASSWORD_RULE_IDS. passwordHasLengthError gates the inline
@@ -58,7 +58,20 @@ const AuthSignInView = ({
         <p>We&apos;re excited you&apos;re here!</p>
       </div>
 
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        // React 19 auto-resets uncontrolled inputs after a <form action> runs,
+        // firing the form's reset event. Clear all derived state here so a
+        // sign-in error doesn't leave an enabled submit button above empty
+        // email + password inputs (button gating relies on these booleans,
+        // not on reading the inputs directly).
+        onReset={() => {
+          setPasswordRuleChecks({});
+          setPasswordHasLengthError(false);
+          resetEmail();
+        }}
+        className="flex flex-col gap-4"
+      >
         {state.error ? (
           <m.p
             role="alert"

@@ -51,7 +51,7 @@ const AuthCreateAccountView = ({
     SIGN_UP_PASSWORD_RULE_IDS,
   );
 
-  const { emailValid, emailFieldProps } = useAuthEmailField();
+  const { emailValid, emailFieldProps, resetEmail } = useAuthEmailField();
 
   // Bridge to the auth-panel: on successful sign-up, hand the email up so
   // the panel can navigate to confirm-signup with the email prefilled.
@@ -75,11 +75,14 @@ const AuthCreateAccountView = ({
       <form
         action={formAction}
         // React 19 auto-resets uncontrolled inputs after a <form action> runs,
-        // firing the form's reset event. Clearing passwordRuleChecks here keeps
-        // the requirements panel in sync with the now-empty password input —
-        // without this, a Lambda error leaves an all-green checklist sitting
-        // above an empty field.
-        onReset={() => setPasswordRuleChecks({})}
+        // firing the form's reset event. Clearing the derived state here keeps
+        // the requirements panel and the email-validity flag in sync with the
+        // now-empty inputs — without this, a Lambda error leaves an all-green
+        // checklist and an enabled submit button sitting above empty fields.
+        onReset={() => {
+          setPasswordRuleChecks({});
+          resetEmail();
+        }}
         className="flex flex-col gap-4"
       >
         {state.error ? (

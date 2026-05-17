@@ -12,6 +12,10 @@ export type UseAuthEmailField = {
     onChange: (event: ChangeEvent<HTMLInputElement>) => void;
     onBlur: (event: FocusEvent<HTMLInputElement>) => void;
   };
+  // Resets the derived flags to match an empty/freshly-mounted input.
+  // Call from the parent form's onReset so React 19's auto-form-reset
+  // doesn't leave emailValid=true sitting over an empty email field.
+  resetEmail: () => void;
 };
 
 // Encapsulates the live email-validation pattern used across every auth view
@@ -41,6 +45,10 @@ export const useAuthEmailField = (): UseAuthEmailField => {
         const value = event.target.value;
         setEmailHasFormatError(value.length > 0 && !isAuthEmailValid(value));
       },
+    },
+    resetEmail: () => {
+      setEmailValid(false);
+      setEmailHasFormatError(false);
     },
   };
 };
