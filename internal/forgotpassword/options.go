@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
 	"github.com/bradleyGamiMarques/BearlyAwake/internal/cognitosecret"
+	"github.com/bradleyGamiMarques/BearlyAwake/internal/required"
 )
 
 // cognitoForgotPasswordAPI is the narrow Cognito surface this Lambda
@@ -41,17 +41,17 @@ type Options struct {
 }
 
 // LoadOptions runs once at Lambda init. Each required env var is read
-// through requiredEnv so we get a clear per-variable error if one is
+// through required.Env so we get a clear per-variable error if one is
 // missing. CLIENT_SECRET_ARN is required: the app client is
 // confidential, and a Lambda that started without it would fail every
 // ForgotPassword call with "Unable to verify secret hash for client …".
 // Fail loudly at cold-start instead.
 func LoadOptions(ctx context.Context) (Options, error) {
-	clientID, err := requiredEnv("CLIENT_ID")
+	clientID, err := required.Env("CLIENT_ID")
 	if err != nil {
 		return Options{}, err
 	}
-	secretARN, err := requiredEnv("CLIENT_SECRET_ARN")
+	secretARN, err := required.Env("CLIENT_SECRET_ARN")
 	if err != nil {
 		return Options{}, err
 	}
@@ -78,14 +78,4 @@ func LoadOptions(ctx context.Context) (Options, error) {
 func (o Options) secretHash(username string) *string {
 	h := cognitosecret.Hash(username, o.ClientID, o.ClientSecret)
 	return &h
-}
-
-// requiredEnv reads an env var that must be set, trimming whitespace and
-// returning a clear error naming the missing variable.
-func requiredEnv(name string) (string, error) {
-	value := strings.TrimSpace(os.Getenv(name))
-	if value == "" {
-		return "", fmt.Errorf("%s env var is required", name)
-	}
-	return value, nil
 }
