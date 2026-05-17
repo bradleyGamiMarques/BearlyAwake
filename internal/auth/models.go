@@ -31,12 +31,6 @@ type ResendConfirmationResponse struct {
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
 }
 
-type ResetPasswordRequest struct {
-	Email       string `json:"email"`
-	Code        string `json:"code"`
-	NewPassword string `json:"new_password"`
-}
-
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token"`
 	// Username is required: Cognito's REFRESH_TOKEN_AUTH flow on a
