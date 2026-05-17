@@ -99,30 +99,3 @@ func handleResendConfirmation(ctx context.Context, deps Deps, req events.APIGate
 	}), nil
 }
 
-// Sign-out revokes the refresh token. Access and id tokens stay valid until
-// their natural expiry (60 min) — the Server Action clears the cookies, so
-// the client can't use them, and the refresh token is dead so no new pair
-// can be minted. GlobalSignOut would also kill all other sessions across
-// devices, which is heavier than this UI's "log out from this browser" intent.
-func handleSignOut(ctx context.Context, deps Deps, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	var body SignOutRequest
-	if err := parseBody(req, &body); err != nil {
-		return jsonError("INVALID_BODY", "Could not parse request body.", 400), nil
-	}
-	if body.RefreshToken == "" {
-		return jsonError("MISSING_FIELDS", "refresh_token is required.", 400), nil
-	}
-
-	// RevokeToken on a confidential client requires the client to
-	// authenticate via ClientSecret. The app client is permanently
-	// confidential, so this field is always set.
-	_, err := deps.Cognito.RevokeToken(ctx, &cognitoidentityprovider.RevokeTokenInput{
-		ClientId:     aws.String(deps.ClientID),
-		ClientSecret: aws.String(deps.ClientSecret),
-		Token:        aws.String(body.RefreshToken),
-	})
-	if err != nil {
-		return events.APIGatewayProxyResponse{}, err
-	}
-	return jsonResponse(200, struct{}{}), nil
-}

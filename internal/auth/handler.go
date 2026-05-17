@@ -14,7 +14,6 @@ var routes = map[string]handlerFunc{
 	"/auth/sign-up":             handleSignUp,
 	"/auth/confirm-sign-up":     handleConfirmSignUp,
 	"/auth/resend-confirmation": handleResendConfirmation,
-	"/auth/sign-out":            handleSignOut,
 }
 
 // NewHandler returns the Lambda entry point bound to the given dependencies.
