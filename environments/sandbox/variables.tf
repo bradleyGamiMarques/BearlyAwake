@@ -33,3 +33,38 @@ variable "api_base_path" {
   type        = string
   default     = "v1"
 }
+
+variable "web_subdomain" {
+  description = "Subdomain for the web app (combined with root_domain_name). Sandbox uses 'sandbox'; prod would override to '' (apex)."
+  type        = string
+  default     = "sandbox"
+}
+
+variable "web_image_tag" {
+  description = "ECR image tag for the web container. Required — usually set by 'make sandbox-apply' to the current git short SHA. Empty default exists only to surface a clearer validation error than 'required variable missing'."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = length(var.web_image_tag) > 0
+    error_message = "web_image_tag must be set (e.g., the current git short SHA). Run via 'make sandbox-apply' to set automatically, or pass -var web_image_tag=<sha>."
+  }
+}
+
+variable "web_desired_count" {
+  description = "Number of web Fargate tasks. Set to 0 to scale down at end of day without destroying anything else."
+  type        = number
+  default     = 2
+}
+
+variable "web_cpu" {
+  description = "Fargate CPU units for the web task. 512 = 0.5 vCPU."
+  type        = number
+  default     = 512
+}
+
+variable "web_memory" {
+  description = "Fargate memory (MiB) for the web task. Must pair validly with web_cpu; 1024 with 512 CPU is the smallest sensible Fargate ARM64 combination."
+  type        = number
+  default     = 1024
+}
