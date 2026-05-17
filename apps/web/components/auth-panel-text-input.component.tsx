@@ -1,7 +1,7 @@
 'use client';
 
 import type { InputHTMLAttributes } from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import * as m from 'motion/react-m';
 
 type AuthPanelTextInputProps = {
@@ -32,9 +32,25 @@ const AuthPanelTextInput = ({
   const isFloating = focused || hasValue;
   const isPassword = type === 'password';
   const effectiveType = isPassword && showPassword ? 'text' : type;
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // React 19 auto-resets the parent <form> after its action completes, but
+  // form.reset() doesn't fire onChange — so hasValue stays stuck at whatever
+  // the user last typed, leaving the floating label hovering above an empty
+  // input. Hook into the form's 'reset' event so hasValue tracks the value
+  // the input is about to be reset to (defaultValue, or empty).
+  useEffect(() => {
+    const form = wrapperRef.current?.closest('form');
+    if (!form) return;
+    const handleReset = () => {
+      setHasValue(Boolean(value ?? defaultValue));
+    };
+    form.addEventListener('reset', handleReset);
+    return () => form.removeEventListener('reset', handleReset);
+  }, [value, defaultValue]);
 
   return (
-    <div className={`font-input relative ${className}`}>
+    <div ref={wrapperRef} className={`font-input relative ${className}`}>
       <input
         {...inputProps}
         id={inputId}
