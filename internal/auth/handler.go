@@ -14,7 +14,6 @@ var routes = map[string]handlerFunc{
 	"/auth/sign-up":             handleSignUp,
 	"/auth/confirm-sign-up":     handleConfirmSignUp,
 	"/auth/resend-confirmation": handleResendConfirmation,
-	"/auth/sign-in":             handleSignIn,
 	"/auth/forgot-password":     handleForgotPassword,
 	"/auth/reset-password":      handleResetPassword,
 	"/auth/refresh":             handleRefresh,

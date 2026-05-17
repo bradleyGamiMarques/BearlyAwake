@@ -31,23 +31,6 @@ type ResendConfirmationResponse struct {
 	CodeDeliveryDetails *types.CodeDeliveryDetailsType `json:"code_delivery_details,omitempty"`
 }
 
-type SignInRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-type SignInResponse struct {
-	AuthenticationResult *types.AuthenticationResultType `json:"authentication_result,omitempty"`
-
-	Session             *string           `json:"session,omitempty"`
-	ChallengeParameters map[string]string `json:"challenge_parameters,omitempty"`
-
-	// Populated when MFA or another challenge is required instead of tokens.
-	// The UI doesn't yet handle challenges; Server Actions surface a
-	// "not supported" error in that branch until MFA UI ships.
-	ChallengeName types.ChallengeNameType `json:"challenge_name,omitempty"`
-}
-
 type ForgotPasswordRequest struct {
 	Email string `json:"email"`
 }

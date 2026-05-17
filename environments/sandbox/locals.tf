@@ -10,7 +10,6 @@ locals {
   # operation_name, which surfaces as the OpenAPI operationId — useful in
   # CloudWatch metric dimensions and ready for future SDK/OpenAPI exports.
   auth_routes = {
-    "sign-in"         = "signIn"
     "forgot-password" = "forgotPassword"
     "reset-password"  = "resetPassword"
     "refresh"         = "refresh"
@@ -21,7 +20,7 @@ locals {
     "sign_up"             = "cognito-idp:SignUp"
     "confirm_sign_up"     = "cognito-idp:ConfirmSignUp"
     "resend_confirmation" = "cognito-idp:ResendConfirmationCode"
-    "sign_in"             = "cognito-idp:AdminInitiateAuth"
+    "sign_in"             = "cognito-idp:InitiateAuth"
     "auto_sign_in"        = "cognito-idp:AdminInitiateAuth"
     "refresh"             = "cognito-idp:AdminInitiateAuth"
     "forgot_password"     = "cognito-idp:ForgotPassword"
