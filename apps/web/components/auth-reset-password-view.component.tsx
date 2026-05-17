@@ -72,7 +72,16 @@ const AuthResetPasswordView = ({
         </p>
       </div>
 
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        // React 19 auto-resets uncontrolled inputs after a <form action> runs,
+        // firing the form's reset event. Clearing passwordRuleChecks here keeps
+        // the requirements panel in sync with the now-empty password input —
+        // without this, a Lambda error leaves an all-green checklist sitting
+        // above an empty field.
+        onReset={() => setPasswordRuleChecks({})}
+        className="flex flex-col gap-4"
+      >
         {state.error ? (
           <m.p
             role="alert"
