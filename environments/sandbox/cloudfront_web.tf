@@ -27,7 +27,7 @@ resource "aws_cloudfront_distribution" "web" {
   aliases         = [local.web_domain_name]
 
   origin {
-    domain_name = aws_lb.web.dns_name
+    domain_name = local.web_origin_domain_name
     origin_id   = "alb-web"
 
     custom_origin_config {
@@ -65,7 +65,7 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = data.aws_acm_certificate.site_cert.arn
+    acm_certificate_arn      = data.terraform_remote_state.global.outputs.site_cert_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }

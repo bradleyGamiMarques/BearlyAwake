@@ -12,6 +12,7 @@ resource "aws_acm_certificate" "site_cert" {
     "*.preview.${var.root_domain_name}", # *.preview.bearlyawake.io
     "*.about.${var.root_domain_name}",   # *.about.bearlyawake.io
     "*.api.${var.root_domain_name}",     # *.api.bearlyawake.io (sandbox/staging/etc.)
+    "*.sandbox.${var.root_domain_name}", # *.sandbox.bearlyawake.io (internal subdomains like origin.sandbox.*)
   ]
 
   validation_method = "DNS"
@@ -50,4 +51,13 @@ resource "aws_route53_record" "site_cert_validation" {
 resource "aws_acm_certificate_validation" "site_cert" {
   certificate_arn         = aws_acm_certificate.site_cert.arn
   validation_record_fqdns = [for r in aws_route53_record.site_cert_validation : r.fqdn]
+}
+
+# Exposed for cross-state lookup by sandbox/staging/prod, which need
+# the cert ARN explicitly rather than guessing via aws_acm_certificate
+# data source + most_recent — that data source's tie-break is unstable
+# when two issued certs share the same NotBefore date.
+output "site_cert_arn" {
+  description = "ARN of the current wildcard ACM cert. Consumed by per-env Terraform via terraform_remote_state."
+  value       = aws_acm_certificate.site_cert.arn
 }

@@ -3,12 +3,17 @@ data "aws_route53_zone" "primary" {
   private_zone = false
 }
 
-# Wildcard cert *.bearlyawake.io is provisioned in environments/global.
-# Look it up here so sandbox state stays decoupled from global state.
-data "aws_acm_certificate" "site_cert" {
-  domain      = var.root_domain_name
-  statuses    = ["ISSUED"]
-  most_recent = true
+# Cert ARN pulled from global's state output (not the aws_acm_certificate
+# data source with most_recent=true — that filter ties when two certs
+# share a NotBefore date and silently returns the older one, which bit
+# us during the *.sandbox.bearlyawake.io SAN migration).
+data "terraform_remote_state" "global" {
+  backend = "s3"
+  config = {
+    bucket = "bearlyawake-tfstate-us-east-1"
+    key    = "global/terraform.tfstate"
+    region = "us-east-1"
+  }
 }
 
 # SES domain identity is provisioned in environments/global. The identity
