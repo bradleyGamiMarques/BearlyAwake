@@ -1,6 +1,7 @@
 .PHONY: build-all build-custom-message build-signup build-confirm-sign-up build-auto-sign-in build-resend-confirmation build-sign-in build-forgot-password build-reset-password build-refresh build-sign-out clean tidy \
         sandbox-apply sandbox-deploy sandbox-smoke \
-        ecr-login build-web push-web build-about push-about
+        ecr-login build-web push-web build-about push-about \
+        deploy-web-sandbox
 
 GOOS    := linux
 GOARCH  := arm64
@@ -67,11 +68,16 @@ tidy:
 clean:
 	rm -rf dist
 
-# Apply sandbox Terraform and then force a fresh API Gateway deployment.
-# The unconditional create-deployment guards against the deployment-trigger
-# logic missing a change — every apply produces a guaranteed-fresh stage.
+# Apply sandbox Terraform with the current git SHA as the web image
+# tag. -var web_image_tag is required by the sandbox state (the
+# variable has a validation rule rejecting empty values) — passing it
+# here means manual `terraform apply` in environments/sandbox/ would
+# need -var or this Makefile target.
+#
+# Then force a fresh API Gateway deployment unconditionally; guards
+# against the deployment-trigger logic missing a change.
 sandbox-apply:
-	cd environments/sandbox && terraform apply
+	cd environments/sandbox && terraform apply -var web_image_tag=$(IMAGE_SHA)
 	@$(MAKE) sandbox-deploy
 
 # Force a fresh API Gateway deployment without re-running terraform apply.
@@ -111,8 +117,8 @@ build-web:
 	  .
 	@echo "✅ Built $(WEB_ECR_URI):$(IMAGE_SHA)"
 
-# Build, authenticate, and push web. ECS task def in PR C will reference
-# the SHA tag via a Terraform variable so deploys are reproducible.
+# Build, authenticate, and push web. The pushed SHA is what
+# sandbox-apply pins the ECS task def to via var.web_image_tag.
 push-web: build-web ecr-login
 	@docker push $(WEB_ECR_URI):$(IMAGE_SHA)
 	@echo "✅ Pushed $(WEB_ECR_URI):$(IMAGE_SHA)"
@@ -135,3 +141,9 @@ build-about:
 push-about: build-about ecr-login
 	@docker push $(ABOUT_ECR_URI):$(IMAGE_SHA)
 	@echo "✅ Pushed $(ABOUT_ECR_URI):$(IMAGE_SHA)"
+
+# Convenience: push the current commit's web image to ECR, then apply
+# sandbox Terraform with the same SHA so the ECS task def picks up the
+# new image. Both halves derive IMAGE_SHA from `git rev-parse --short
+# HEAD`, so the pushed tag and the applied tag are guaranteed to match.
+deploy-web-sandbox: push-web sandbox-apply

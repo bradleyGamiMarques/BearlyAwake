@@ -3,6 +3,13 @@ locals {
 
   api_domain_name = "${var.api_subdomain}.${var.root_domain_name}"
 
+  # Public hostname for the web app (CloudFront alias + Route53 record).
+  web_domain_name = "${var.web_subdomain}.${var.root_domain_name}"
+
+  # Friendly DNS pointing at the web ALB so CloudFront can validate the
+  # origin cert hostname against the wildcard cert SAN.
+  web_origin_domain_name = "origin.${var.web_subdomain}.${var.root_domain_name}"
+
   cognito_actions = {
     "sign_up"             = "cognito-idp:SignUp"
     "confirm_sign_up"     = "cognito-idp:ConfirmSignUp"

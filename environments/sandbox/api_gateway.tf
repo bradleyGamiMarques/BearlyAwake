@@ -533,7 +533,7 @@ resource "aws_api_gateway_method_settings" "auth" {
 # *.api.bearlyawake.io SAN on the wildcard cert provisioned in environments/global.
 resource "aws_api_gateway_domain_name" "api" {
   domain_name              = local.api_domain_name
-  regional_certificate_arn = data.aws_acm_certificate.site_cert.arn
+  regional_certificate_arn = data.terraform_remote_state.global.outputs.site_cert_arn
 
   endpoint_configuration {
     types = ["REGIONAL"]
