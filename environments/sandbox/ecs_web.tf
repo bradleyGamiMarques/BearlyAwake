@@ -60,9 +60,24 @@ resource "aws_ecs_task_definition" "web" {
         }
       ]
 
+      healthCheck = {
+        command     = ["CMD-SHELL", "node apps/web/healthcheck.js"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
       environment = [
         { name = "NODE_ENV", value = "production" },
         { name = "PORT", value = "3000" },
+        # Docker sets HOSTNAME to the container's kernel hostname (the
+        # task's ENI private DNS on Fargate), which the image's
+        # `ENV HOSTNAME` cannot override. Next.js standalone reads
+        # HOSTNAME to choose the listen interface, so this must be set
+        # here or the server binds only to eth0 and the loopback health
+        # probe fails.
+        { name = "HOSTNAME", value = "0.0.0.0" },
         { name = "NEXT_TELEMETRY_DISABLED", value = "1" },
         # apps/web is environment-agnostic; env-specific URL injected
         # here per the apps_web_not_env_specific memory.

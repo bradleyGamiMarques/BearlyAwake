@@ -12,6 +12,7 @@ services:
       - /tmp
       - /app/.next
       - /app/apps/web/.next/cache
+    user: '1001:1001'
 
   about:
     build:
