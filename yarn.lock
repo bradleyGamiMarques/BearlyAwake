@@ -2103,12 +2103,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"baseline-browser-mapping@npm:^2.10.12, baseline-browser-mapping@npm:^2.10.21, baseline-browser-mapping@npm:^2.9.19":
+"baseline-browser-mapping@npm:^2.10.12, baseline-browser-mapping@npm:^2.9.19":
   version: 2.10.21
   resolution: "baseline-browser-mapping@npm:2.10.21"
   bin:
     baseline-browser-mapping: dist/cli.cjs
   checksum: 10c0/065d90f98099dd0d7b6e1c284f7133d0eaebf571a7ee3e9e0740862dbd64cf040f4447404269bc8b1fd4015dead68c3a026e541a214050375df6bde20706ec8b
+  languageName: node
+  linkType: hard
+
+"baseline-browser-mapping@npm:^2.11.0":
+  version: 2.11.0
+  resolution: "baseline-browser-mapping@npm:2.11.0"
+  bin:
+    baseline-browser-mapping: dist/cli.cjs
+  checksum: 10c0/03176d4d1c85a156971ae328241e9216288d59f46a5195acc95c41f1477b2e791185d0f68128788c311fd0fb0b93b321170d65c1ef7d9bcab096677c844365de
   languageName: node
   linkType: hard
 
@@ -2120,7 +2129,7 @@ __metadata:
     "@commitlint/config-conventional": "npm:^20.5.0"
     "@ianvs/prettier-plugin-sort-imports": "npm:^4.7.1"
     "@types/node": "npm:^24"
-    baseline-browser-mapping: "npm:^2.10.21"
+    baseline-browser-mapping: "npm:^2.11.0"
     prettier: "npm:^3.8.3"
     prettier-plugin-tailwindcss: "npm:^0.7.3"
     typescript: "npm:^6.0.3"
